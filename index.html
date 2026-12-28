@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Griffin PDA</title>
+<style>
+body { font-family: Verdana, Arial, sans-serif; font-size: 14px; background: #f5f5f5; color: #222; padding: 10px; max-width: 600px; margin: 0 auto; }
+hr { border: 0; border-top: 1px solid #999; margin: 10px 0; }
+a { color: #0000cc; text-decoration: underline; cursor: pointer; }
+a:active { color: #cc0000; }
+.status-bar { font-size: 13px; padding: 4px 0; }
+.location-info { font-size: 13px; line-height: 1.6; }
+.location-info .label { color: #555; }
+.location-desc { font-size: 14px; line-height: 1.5; text-align: justify; margin-bottom: 10px; }
+.actions { font-size: 14px; line-height: 1.8; }
+.actions .section-title { color: #555; font-size: 13px; margin-top: 6px; }
+.bottom-menu { font-size: 13px; text-align: center; padding: 4px 0; }
+.sub-block { background: #fff; border: 1px solid #ccc; padding: 6px; margin: 6px 0; font-size: 13px; display: none; }
+.sub-block.active { display: block; }
+.screen { display: none; }
+.screen.active { display: block; }
+.battle-header { background: #cc0000; color: #fff; padding: 8px; font-weight: bold; text-align: center; margin-bottom: 10px; }
+.battle-participants { background: #fff; border: 1px solid #999; padding: 6px; margin: 6px 0; font-size: 13px; }
+.battle-participants .group-title { color: #555; font-weight: bold; margin-top: 4px; margin-bottom: 2px; }
+.battle-participants .group-title:first-child { margin-top: 0; }
+.battle-participants .participant { padding: 2px 0 2px 10px; border-bottom: 1px dotted #ccc; }
+.battle-participants .participant:last-child { border-bottom: none; }
+.battle-participants .buff-indicator { color: #cc6600; font-size: 11px; font-style: italic; }
+.battle-participants .reloading-indicator { color: #cc0000; font-size: 11px; font-style: italic; }
+.stance-bar, .firemode-bar { background: #fff; border: 1px solid #999; padding: 6px; margin: 6px 0; font-size: 13px; }
+.stance-bar .section-title, .firemode-bar .section-title { color: #555; font-size: 12px; margin-bottom: 4px; }
+.stance-btn, .firemode-btn { display: inline-block; padding: 3px 8px; margin: 2px; border: 1px solid #999; background: #eee; font-size: 12px; cursor: pointer; }
+.stance-btn.active, .firemode-btn.active { background: #003366; color: #fff; border-color: #003366; }
+.stance-btn.disabled, .firemode-btn.disabled { color: #999; cursor: not-allowed; text-decoration: line-through; }
+.battle-log { background: #fff; border: 1px solid #999; padding: 6px; max-height: 200px; overflow-y: auto; font-size: 12px; margin: 10px 0; }
+.battle-log p { margin: 3px 0; border-bottom: 1px dotted #ccc; padding-bottom: 2px; }
+.item-card, .doll-profile-card { background: #fff; border: 2px solid #003366; padding: 10px; margin: 10px 0; }
+.item-card h3, .doll-profile-card h3 { color: #003366; margin-bottom: 8px; }
+.item-card .stats, .doll-profile-card .stats { font-size: 13px; margin: 8px 0; }
+.equip-slot { background: #fff; border: 1px solid #ccc; padding: 6px; margin: 4px 0; font-size: 13px; }
+.equip-slot .slot-label { color: #555; font-weight: bold; }
+.squad-list-item { background: #fff; border: 1px solid #ccc; padding: 8px; margin: 6px 0; }
+.squad-list-item .doll-name { font-weight: bold; color: #0000cc; cursor: pointer; text-decoration: underline; }
+.squad-list-item .doll-stats { font-size: 12px; color: #555; margin-top: 4px; }
+.squad-list-item.reserved { opacity: 0.7; }
+.squad-section-title { color: #555; font-size: 13px; font-weight: bold; margin: 8px 0 4px; }
+.doll-profile-layout { display: flex; gap: 12px; align-items: flex-start; }
+.doll-left { flex: 0 0 150px; display: flex; flex-direction: column; align-items: center; }
+.doll-avatar { position: relative; width: 150px; height: 200px; background: #cfcfcf; border: 1px solid #999; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.doll-avatar-fallback { color: #555; font-size: 12px; text-align: center; padding: 6px; }
+.doll-avatar img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+.doll-gallery-link { margin-top: 6px; font-size: 12px; }
+.doll-right { flex: 1; }
+.doll-right .doll-title { font-weight: bold; font-size: 16px; color: #003366; }
+.doll-right .doll-desc { font-size: 13px; line-height: 1.5; margin: 8px 0; text-align: justify; }
+.doll-right .doll-ability { font-size: 13px; margin: 8px 0; }
+.doll-right .doll-ability b { color: #003366; }
+.doll-actions { margin-top: 8px; }
+.doll-gear-summary { font-size: 11px; color: #666; margin-top: 4px; }
+.gear-screen, .upgrade-screen { background: #fff; border: 2px solid #003366; padding: 10px; margin: 10px 0; }
+.gear-section-title { font-weight: bold; font-size: 14px; color: #003366; margin: 12px 0 6px; }
+.gear-slot { margin: 8px 0; }
+.gear-slot-name { font-weight: bold; font-size: 13px; }
+.gear-slot-item { font-size: 13px; margin: 2px 0; }
+.gear-slot-bonus { font-size: 12px; color: #666; }
+.gear-slot-action { font-size: 12px; margin: 2px 0; }
+.gear-mod-section { margin-top: 16px; }
+.upgrade-screen h3 { color: #003366; margin-bottom: 10px; }
+.upgrade-info { font-size: 13px; line-height: 1.6; margin: 8px 0; }
+.upgrade-stats { background: #f9f9f9; padding: 8px; margin: 10px 0; border-left: 3px solid #003366; }
+.upgrade-stats .stat-change { color: #006600; font-weight: bold; }
+.upgrade-buttons { margin-top: 12px; }
+.upgrade-buttons a { margin-right: 10px; }
+.level-up-notification { background: #ffffcc; border: 2px solid #ffcc00; padding: 10px; margin: 10px 0; font-weight: bold; color: #cc6600; }
+</style>
+</head>
+<body>
+
+<div class="status-bar" id="global-status-bar"></div>
+
+<div id="screen-main" class="screen active">
+    <hr>
+    <div class="location-info">
+        <div><span class="label">Сектор:</span> <span id="sector-name">S09</span></div>
+        <div><span class="label">Локация:</span> <span id="location-name">База Грифона</span>, <span id="sublocation-name">Двор</span></div>
+        <div><span class="label">Опасность:</span> <span id="danger-level">нет</span></div>
+        <div><span class="label">В локации:</span> <a onclick="toggleBlock('npc-block')">В локации: <span id="npc-count">0</span></a></div>
+        <div><span class="label">PDA-инфлормер:</span> <a onclick="toggleBlock('pda-block')">PDA-инфлормер: <span id="pda-count">0</span></a></div>
+    </div>
+    <div id="npc-block" class="sub-block"><b>Присутствуют:</b><br><span id="npc-list">—</span></div>
+    <div id="pda-block" class="sub-block"><b>Сообщения и задания:</b><br><span id="pda-list">Нет новых сообщений.</span></div>
+    <hr>
+    <div class="location-desc" id="location-desc"></div>
+    <div class="actions" id="actions-block"></div>
+    <hr>
+    <div class="bottom-menu">
+        <a onclick="switchScreen('main')">Главная</a> | 
+        <a onclick="switchScreen('inventory')">Инвентарь</a> | 
+        <a onclick="switchScreen('profile')">Профиль</a> | 
+        <a onclick="switchScreen('squad')">Отряд</a> | 
+        <a onclick="switchScreen('pda')">PDA</a> | 
+        <a onclick="switchScreen('journal')">Журнал</a>
+    </div>
+</div>
+
+<div id="screen-battle" class="screen">
+    <div class="battle-header" id="battle-header">⚔ БОЙ</div>
+    <div class="battle-participants" id="battle-participants"></div>
+    <hr>
+    <div class="actions" id="battle-actions"></div>
+    <div class="stance-bar">
+        <div class="section-title">Стойка:</div>
+        <span class="stance-btn" id="stance-standing" onclick="changeStance('standing')">Стоя</span>
+        <span class="stance-btn" id="stance-kneeling" onclick="changeStance('kneeling')">На колене</span>
+        <span class="stance-btn" id="stance-lying" onclick="changeStance('lying')">Лёжа</span>
+    </div>
+    <div class="firemode-bar" id="firemode-bar" style="display:none;">
+        <div class="section-title">Режим огня:</div>
+        <span id="firemode-buttons"></span>
+    </div>
+    <hr>
+    <div class="battle-log" id="battle-log"></div>
+</div>
+
+<div id="screen-inventory" class="screen">
+    <h3>Инвентарь</h3>
+    <hr>
+    <div id="inventory-list"></div>
+    <div id="item-card-container"></div>
+    <hr>
+    <div class="bottom-menu">
+        <a onclick="switchScreen('main')">Главная</a> | 
+        <a onclick="switchScreen('inventory')">Инвентарь</a> | 
+        <a onclick="switchScreen('profile')">Профиль</a> | 
+        <a onclick="switchScreen('squad')">Отряд</a> | 
+        <a onclick="switchScreen('pda')">PDA</a> | 
+        <a onclick="switchScreen('journal')">Журнал</a>
+    </div>
+</div>
+
+<div id="screen-profile" class="screen">
+    <h3>Профиль Командира</h3>
+    <hr>
+    <div id="profile-stats"></div>
+    <hr>
+    <h3>Экипировка</h3>
+    <div id="equipment-slots"></div>
+    <div id="equip-card-container"></div>
+    <hr>
+    <div class="bottom-menu">
+        <a onclick="switchScreen('main')">Главная</a> | 
+        <a onclick="switchScreen('inventory')">Инвентарь</a> | 
+        <a onclick="switchScreen('profile')">Профиль</a> | 
+        <a onclick="switchScreen('squad')">Отряд</a> | 
+        <a onclick="switchScreen('pda')">PDA</a> | 
+        <a onclick="switchScreen('journal')">Журнал</a>
+    </div>
+</div>
+
+<div id="screen-squad" class="screen">
+    <h3>Отряд</h3>
+    <hr>
+    <div id="squad-list-container"></div>
+    <hr>
+    <div class="bottom-menu">
+        <a onclick="switchScreen('main')">Главная</a> | 
+        <a onclick="switchScreen('inventory')">Инвентарь</a> | 
+        <a onclick="switchScreen('profile')">Профиль</a> | 
+        <a onclick="switchScreen('squad')">Отряд</a> | 
+        <a onclick="switchScreen('pda')">PDA</a> | 
+        <a onclick="switchScreen('journal')">Журнал</a>
+    </div>
+</div>
+
+<div id="screen-doll-profile" class="screen">
+    <div id="doll-profile-content"></div>
+    <hr>
+    <div class="bottom-menu">
+        <a onclick="switchScreen('squad')">Назад к отряду</a> | 
+        <a onclick="switchScreen('main')">Главная</a>
+    </div>
+</div>
+
+<div id="screen-doll-gear" class="screen">
+    <div id="doll-gear-content"></div>
+    <hr>
+    <div class="bottom-menu">
+        <a onclick="switchScreen('doll-profile')">В профиль</a> | 
+        <a onclick="switchScreen('squad')">К отряду</a>
+    </div>
+</div>
+
+<div id="screen-doll-upgrade" class="screen">
+    <div id="doll-upgrade-content"></div>
+    <hr>
+    <div class="bottom-menu">
+        <a onclick="switchScreen('doll-profile')">В профиль</a> | 
+        <a onclick="switchScreen('squad')">К отряду</a>
+    </div>
+</div>
+
+<div id="screen-pda" class="screen">
+    <h3>PDA</h3>
+    <hr>
+    <p>Сообщения: 0<br>Активные задания: 0<br>Непрочитанные заметки: 0</p>
+    <hr>
+    <div class="bottom-menu">
+        <a onclick="switchScreen('main')">Главная</a> | 
+        <a onclick="switchScreen('inventory')">Инвентарь</a> | 
+        <a onclick="switchScreen('profile')">Профиль</a> | 
+        <a onclick="switchScreen('squad')">Отряд</a> | 
+        <a onclick="switchScreen('pda')">PDA</a> | 
+        <a onclick="switchScreen('journal')">Журнал</a>
+    </div>
+</div>
+
+<div id="screen-journal" class="screen">
+    <h3>Журнал</h3>
+    <hr>
+    <div id="journal-entries"></div>
+    <hr>
+    <div class="bottom-menu">
+        <a onclick="switchScreen('main')">Главная</a> | 
+        <a onclick="switchScreen('inventory')">Инвентарь</a> | 
+        <a onclick="switchScreen('profile')">Профиль</a> | 
+        <a onclick="switchScreen('squad')">Отряд</a> | 
+        <a onclick="switchScreen('pda')">PDA</a> | 
+        <a onclick="switchScreen('journal')">Журнал</a>
+    </div>
+</div>
+
+<script src="data.js"></script>
+<script src="dialogues.js"></script>
+<script>
+function getEntity(type, id) { return DATABASE[type][id]; }
+function getEnemy(id) { return DATABASE.enemies[id]; }
+function getItem(id) { return DATABASE.items[id]; }
+function getLocation(id) { return DATABASE.locations[id]; }
+function getDoll(id) { return DATABASE.dolls[id]; }
+function randomRange(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+function getRandomEnemy(tier) {
+    const pool = Object.entries(DATABASE.enemies).filter(([id, e]) => e.tier === tier);
+    if (pool.length === 0) return null;
+    const [id, data] = pool[Math.floor(Math.random() * pool.length)];
+    return { id, ...data };
+}
+function generateLoot(enemy) {
+    const loot = enemy.loot;
+    const result = { exp: 0, credits: 0, ammo: 0, items: [] };
+    result.exp = randomRange(loot.exp[0], loot.exp[1]);
+    if (Math.random() < 0.7) result.credits = randomRange(loot.credits[0], loot.credits[1]);
+    if (Math.random() < 0.8) result.ammo = randomRange(loot.ammo[0], loot.ammo[1]);
+    if (loot.medkit && Math.random() < loot.medkit) result.items.push('medkit_normal');
+    if (loot.rareItem && Math.random() < loot.rareItem.chance) result.items.push(loot.rareItem.pool[Math.floor(Math.random() * loot.rareItem.pool.length)]);
+    return result;
+}
+function getActiveDolls() { return Object.keys(gameState.squad).filter(id => gameState.squad[id].active); }
+function getAllDolls() { return Object.keys(gameState.squad); }
+
+function expToNextLevel(level) {
+    if (level >= 20) return Infinity;
+    return Math.floor(50 * Math.pow(level, 1.5));
+}
+
+function getDollAbility(id) {
+    const doll = DATABASE.dolls[id];
+    const level = gameState.squad[id].level;
+    const ab = doll.ability;
+    
+    let skillLevel = 1;
+    if (level >= 20) skillLevel = 5;
+    else if (level >= 15) skillLevel = 4;
+    else if (level >= 10) skillLevel = 3;
+    else if (level >= 5) skillLevel = 2;
+    
+    let result = { ...ab, skillLevel };
+    
+    if (skillLevel >= 2) result.cd = Math.max(1, ab.cd - 1);
+    if (skillLevel >= 3) {
+        if (result.multiplier !== undefined) result.multiplier = ab.multiplier + 0.04;
+        if (result.dmgMult !== undefined) result.dmgMult = ab.dmgMult + 0.04;
+    }
+    if (skillLevel >= 4) result.cost = Math.max(5, ab.cost - 3);
+    if (skillLevel >= 5) result.duration = ab.duration + 1;
+    
+    return result;
+}
+
+function getDollStats(id) {
+    const doll = DATABASE.dolls[id];
+    const dState = gameState.squad[id];
+    const gear = dState.gear;
+    const levelBonus = dState.level - 1;
+    
+    let stats = {
+        damage: Math.floor(doll.baseDmg * (1 + levelBonus * 0.03)),
+        accuracy: doll.baseAcc + levelBonus * 2,
+        evasion: doll.baseEva + levelBonus * 1,
+        hp: Math.floor(doll.baseHp * (1 + levelBonus * 0.05)),
+        damageReduction: 0
+    };
+    
+    if (gear.armor) { const item = DATABASE.items[gear.armor]; if (item.bonus.damageReduction) stats.damageReduction += item.bonus.damageReduction; }
+    if (gear.utility) { const item = DATABASE.items[gear.utility]; if (item.bonus.accuracy) stats.accuracy += item.bonus.accuracy; if (item.bonus.evasion) stats.evasion += item.bonus.evasion; }
+    Object.values(gear.weaponMods).forEach(modId => {
+        if (!modId) return;
+        const item = DATABASE.items[modId];
+        if (item.bonus.damage) stats.damage += item.bonus.damage;
+        if (item.bonus.accuracy) stats.accuracy += item.bonus.accuracy;
+        if (item.bonus.evasion) stats.evasion += item.bonus.evasion;
+    });
+    
+    return stats;
+}
+
+const burstAccuracyPenalty = { 'AR': 0.20, 'SMG': 0.15, 'MG': 0.30, 'HG': 0, 'SG': 0, 'RF': 0 };
+const stanceMissBonus = { 'standing': 0, 'kneeling': 25, 'lying': 50 };
+const stanceNames = { 'standing': 'Стоя', 'kneeling': 'На колене', 'lying': 'Лёжа' };
+const fireModeNames = { 'single': 'Одиночные', 'burst': 'Очередь' };
+const SQUAD_LIMIT = 3;
+
+let gameState = {
+    timeHours: 14, timeMinutes: 32, hp: 30, hpMax: 30, energy: 20, energyMax: 20,
+    credits: 150, exp: 0, currentLocation: 'base_courtyard',
+    usedQuotesM4: [], usedQuotesUMP45: [],
+    journal: ['[14:32] Система инициализирована.'], battle: null,
+    medbayLastUse: 0,
+    squad: {
+        m4a1: { level: 5, exp: 0, hp: 110, stamina: 50, active: true, gear: { armor: null, utility: null, weaponMods: { scope: null, grip: null, muzzle: null, underbarrel: null } } },
+        ak12: { level: 1, exp: 0, hp: 100, stamina: 45, active: true, gear: { armor: null, utility: null, weaponMods: { scope: null, grip: null, muzzle: null, underbarrel: null } } },
+        ump9: { level: 1, exp: 0, hp: 60, stamina: 45, active: true, gear: { armor: null, utility: null, weaponMods: { scope: null, grip: null, muzzle: null, underbarrel: null } } }
+    },
+    inventory: [
+        { itemId: 'armor_medium', qty: 1 }, { itemId: 'ammo_9x18', qty: 16 }, { itemId: 'ammo_545', qty: 60 },
+        { itemId: 'mag_pm', ammo: 0 }, { itemId: 'mag_ak', ammo: 0 }, { itemId: 'mag_ak', ammo: 30 },
+        { itemId: 'weapon_aksu', mag: { itemId: 'mag_ak', ammo: 30 }, condition: 100 },
+        { itemId: 'medkit_normal', qty: 5 }, { itemId: 'medkit_army', qty: 2 },
+        { itemId: 'repairkit_normal', qty: 3 }, { itemId: 'repairkit_field', qty: 1 },
+        { itemId: 'gear_armor_light', qty: 1 }, { itemId: 'gear_armor_heavy', qty: 1 },
+        { itemId: 'gear_pnv', qty: 1 },
+        { itemId: 'mod_scope_acog', qty: 1 }, { itemId: 'mod_scope_red', qty: 1 },
+        { itemId: 'mod_grip_vertical', qty: 1 }, { itemId: 'mod_muzzle_silencer', qty: 1 }
+    ],
+    equipment: {
+        head: null, body: null, legs: null, boots: null,
+        mainWeapon: { itemId: 'weapon_pm', mag: { itemId: 'mag_pm', ammo: 8 }, condition: 100 }, offWeapon: null
+    }
+};
+
+function loadGame() {
+    const saved = localStorage.getItem('gfl_save_v19');
+    if (saved) gameState = JSON.parse(saved);
+    getAllDolls().forEach(id => { gameState.squad[id].hp = Math.max(0, gameState.squad[id].hp); });
+    if (!gameState.usedQuotesM4) gameState.usedQuotesM4 = [];
+    if (!gameState.usedQuotesUMP45) gameState.usedQuotesUMP45 = [];
+    if (!gameState.medbayLastUse) gameState.medbayLastUse = 0;
+    if (gameState.battle) { renderBattle(); switchScreen('battle'); }
+    else { renderLocation(); renderStatusBar(); }
+    renderJournal();
+}
+function saveGame() { normalizeInventory(); localStorage.setItem('gfl_save_v19', JSON.stringify(gameState)); }
+function formatTime() { return String(gameState.timeHours).padStart(2, '0') + ':' + String(gameState.timeMinutes).padStart(2, '0'); }
+function advanceTime(h, m) { gameState.timeMinutes += m; gameState.timeHours += h; while(gameState.timeMinutes >= 60) { gameState.timeMinutes -= 60; gameState.timeHours++; } while(gameState.timeHours >= 24) { gameState.timeHours -= 24; gameState.day = (gameState.day || 0) + 1; } }
+function getEquippedWeapon() { return gameState.equipment.mainWeapon ? getItem(gameState.equipment.mainWeapon.itemId) : null; }
+function getEquippedArmor() { return gameState.equipment.body ? getItem(gameState.equipment.body) : null; }
+function getMagName(mag) { const d = getItem(mag.itemId); return mag.ammo === 0 ? 'Пустой ' + d.name : (mag.ammo === d.capacity ? d.name : d.name + ' (' + mag.ammo + '/' + d.capacity + ')'); }
+function getFullMagsInInventory(caliber) { let c = 0; gameState.inventory.forEach(i => { if (getItem(i.itemId).type === 'magazine' && getItem(i.itemId).caliber === caliber && i.ammo === getItem(i.itemId).capacity) c += i.qty || 1; }); return c; }
+
+function renderStatusBar() {
+    const w = getEquippedWeapon();
+    let wi = 'Нет оружия';
+    if (w && gameState.equipment.mainWeapon) {
+        const m = gameState.equipment.mainWeapon.mag;
+        wi = w.name + ': ' + m.ammo + '/' + (m.ammo + spareRounds(m.itemId));
+    }
+    document.getElementById('global-status-bar').innerHTML = formatTime() + ' | HP: ' + gameState.hp + '/' + gameState.hpMax + ' | Эн: ' + gameState.energy + '/' + gameState.energyMax + ' | ' + wi;
+}
+
+function renderLocation() {
+    const loc = getLocation(gameState.currentLocation);
+    if (!loc) return;
+    renderStatusBar();
+    document.getElementById('sector-name').textContent = loc.sector;
+    document.getElementById('location-name').textContent = loc.location;
+    document.getElementById('sublocation-name').textContent = loc.sublocation;
+    document.getElementById('danger-level').textContent = loc.danger;
+    document.getElementById('npc-count').textContent = loc.npcs.length;
+    document.getElementById('npc-list').innerHTML = loc.npcs.length ? loc.npcs.map(n => '— ' + n).join('<br>') : 'Никого.';
+    document.getElementById('npc-block').classList.remove('active');
+    document.getElementById('location-desc').innerHTML = loc.description;
+    let html = '';
+    if (loc.actions.length > 0) { html += '<div class="section-title">Действия:</div>'; loc.actions.forEach(a => { html += `<a onclick="handleAction('${a.name}', '${a.type}')">${a.name}</a><br>`; }); }
+    if (loc.transitions.length > 0) { html += '<div class="section-title">Переходы:</div>'; loc.transitions.forEach(t => { html += `<a onclick="travelTo('${t.target}')">${t.name}</a><br>`; }); }
+    document.getElementById('actions-block').innerHTML = html;
+}
+
+function travelTo(id) {
+    if (!getLocation(id)) return;
+    gameState.currentLocation = id;
+    const loc = getLocation(id);
+    addJournal('[' + formatTime() + '] Переход: ' + loc.location + ', ' + loc.sublocation);
+    renderLocation(); saveGame(); window.scrollTo(0, 0);
+}
+
+function actionSleep() {
+    gameState.energy = gameState.energyMax; advanceTime(2, 0);
+    addJournal('[' + formatTime() + '] Командир поспал. Энергия восстановлена.');
+    renderLocation(); saveGame();
+}
+
+function getRandomQuote(dollId) {
+    const quotes = DATABASE.dollQuotes[dollId];
+    const usedKey = 'usedQuotes' + dollId;
+    let used = gameState[usedKey];
+    if (!used) used = [];
+    if (used.length >= quotes.length) used = [];
+    const available = [];
+    for (let i = 0; i < quotes.length; i++) { if (used.indexOf(i) === -1) available.push(i); }
+    const randomIndex = available[Math.floor(Math.random() * available.length)];
+    used.push(randomIndex);
+    gameState[usedKey] = used;
+    return quotes[randomIndex];
+}
+function actionTalk(dollId) {
+    const quote = getRandomQuote(dollId);
+    addJournal('[' + formatTime() + '] ' + quote);
+    saveGame();
+}
+
+function renderSquad() {
+    renderStatusBar();
+    const all = getAllDolls();
+    const active = all.filter(id => gameState.squad[id].active);
+    const reserve = all.filter(id => !gameState.squad[id].active);
+    let html = '';
+    html += '<div class="squad-section-title">В отряде (' + active.length + '/' + SQUAD_LIMIT + '):</div>';
+    if (active.length === 0) html += '<p>Никого.</p>';
+    active.forEach(id => { html += buildSquadItem(id, false); });
+    if (reserve.length > 0) {
+        html += '<div class="squad-section-title">Резерв:</div>';
+        reserve.forEach(id => { html += buildSquadItem(id, true); });
+    }
+    document.getElementById('squad-list-container').innerHTML = html;
+}
+function buildSquadItem(id, isReserve) {
+    const dData = getDoll(id); const dState = gameState.squad[id];
+    const expNeeded = expToNextLevel(dState.level);
+    const expText = expNeeded === Infinity ? 'МАКС' : dState.exp + '/' + expNeeded + ' exp';
+    return `<div class="squad-list-item ${isReserve ? 'reserved' : ''}">` +
+        `<div class="doll-name" onclick="openDollProfile('${id}')">${dData.name} (Ур. ${dState.level}) | ${expText}${isReserve ? ' — резерв' : ''}</div>` +
+        `<div class="doll-stats">HP: ${dState.hp}/${getDollStats(id).hp} | Вын: ${dState.stamina}/${dData.baseStamina} | Класс: ${dData.class}</div>` +
+        `</div>`;
+}
+
+function openDollProfile(id) {
+    renderStatusBar();
+    const dData = getDoll(id); const dState = gameState.squad[id];
+    const ab = getDollAbility(id);
+    const gear = dState.gear;
+    const stats = getDollStats(id);
+    const expNeeded = expToNextLevel(dState.level);
+    const expText = expNeeded === Infinity ? 'МАКС' : dState.exp + ' / ' + expNeeded + ' (до ур. ' + (dState.level + 1) + ')';
+    
+    let html = '<div class="doll-profile-card"><div class="doll-profile-layout">';
+    html += '<div class="doll-left">';
+    html += '<div class="doll-avatar"><span class="doll-avatar-fallback">' + dData.name + '</span>' +
+            '<img src="' + dData.image + '" alt="' + dData.name + '" onerror="this.style.display=\'none\'"></div>';
+    html += '<div class="doll-gallery-link"><a onclick="stubAction(\'Галерея\')">Галерея</a></div>';
+    html += '</div>';
+    html += '<div class="doll-right">';
+    html += '<div class="doll-title">' + dData.name + ' (Ур. ' + dState.level + ')</div>';
+    html += '<div class="stats">';
+    html += 'HP: ' + dState.hp + '/' + stats.hp + '<br>';
+    html += 'Выносливость: ' + dState.stamina + '/' + dData.baseStamina + '<br>';
+    html += 'Урон: ' + stats.damage + ' | Точность: ' + stats.accuracy + '<br>';
+    html += 'Уклонение: ' + stats.evasion + ' | Скорострельность: ' + dData.baseRof + '<br>';
+    html += 'Опыт: ' + expText;
+    html += '</div>';
+    html += '<div class="doll-ability"><b>Способность:</b> ' + ab.name + ' (Ур. ' + ab.skillLevel + ')<br>' +
+            '<i>' + ab.desc + '</i><br>' +
+            '<span style="font-size:12px;color:#666;">Стоимость: ' + ab.cost + ' вын | КД: ' + ab.cd + ' хода | Длит: ' + ab.duration + ' хода</span></div>';
+    html += '<div class="doll-desc">' + dData.description + '</div>';
+    html += '<div class="doll-gear-summary">Снаряжение: ' + (gear.armor ? getItem(gear.armor).name : '—') + ' | ' + (gear.utility ? getItem(gear.utility).name : '—') + '</div>';
+    html += '<div class="doll-actions"><div class="section-title">Действия:</div>';
+    html += '<a onclick="openDollGear(\'' + id + '\')">► Снаряжение</a><br>';
+    html += '<a onclick="openDollUpgrade(\'' + id + '\')">► Улучшить</a><br>';
+    if (dState.active) html += '<a onclick="removeFromSquad(\'' + id + '\')">► Убрать из отряда</a>';
+    else html += '<a onclick="addToSquad(\'' + id + '\')">► Вернуть в отряд</a>';
+    html += '</div>';
+    html += '</div></div></div>';
+    document.getElementById('doll-profile-content').innerHTML = html;
+    switchScreen('doll-profile');
+}
+
+function openDollUpgrade(id) {
+    renderStatusBar();
+    const dData = getDoll(id); const dState = gameState.squad[id];
+    const currentStats = getDollStats(id);
+    const expNeeded = expToNextLevel(dState.level);
+    const canUpgrade = dState.exp >= expNeeded && dState.level < 20;
+    
+    let html = '<div class="upgrade-screen"><h3>Улучшение ' + dData.name + '</h3>';
+    html += '<div class="upgrade-info">';
+    html += 'Текущий уровень: <b>' + dState.level + '</b><br>';
+    html += 'Опыт: <b>' + dState.exp + '</b> / ' + (expNeeded === Infinity ? 'МАКС' : expNeeded) + '<br>';
+    html += '</div>';
+    
+    if (dState.level >= 20) {
+        html += '<div class="upgrade-info" style="color:#999;">Достигнут максимальный уровень.</div>';
+    } else if (!canUpgrade) {
+        html += '<div class="upgrade-info">Недостаточно опыта для улучшения.</div>';
+        html += '<div class="upgrade-info">Нужно ещё: ' + (expNeeded - dState.exp) + ' опыта.</div>';
+    } else {
+        const nextLevel = dState.level + 1;
+        dState.level++;
+        const nextStats = getDollStats(id);
+        dState.level--;
+        
+        html += '<div class="upgrade-info">При повышении до уровня ' + nextLevel + ':</div>';
+        html += '<div class="upgrade-stats">';
+        html += 'HP: ' + currentStats.hp + ' → ' + nextStats.hp + ' <span class="stat-change">(+' + (nextStats.hp - currentStats.hp) + ')</span><br>';
+        html += 'Урон: ' + currentStats.damage + ' → ' + nextStats.damage + ' <span class="stat-change">(+' + (nextStats.damage - currentStats.damage) + ')</span><br>';
+        html += 'Точность: ' + currentStats.accuracy + ' → ' + nextStats.accuracy + ' <span class="stat-change">(+' + (nextStats.accuracy - currentStats.accuracy) + ')</span><br>';
+        html += 'Уклонение: ' + currentStats.evasion + ' → ' + nextStats.evasion + ' <span class="stat-change">(+' + (nextStats.evasion - currentStats.evasion) + ')</span>';
+        html += '</div>';
+        
+        if (nextLevel % 5 === 0) {
+            const currentAb = getDollAbility(id);
+            const tempState = { ...dState, level: nextLevel };
+            const tempGameState = { ...gameState, squad: { ...gameState.squad, [id]: tempState } };
+            const oldGameState = gameState;
+            gameState = tempGameState;
+            const nextAb = getDollAbility(id);
+            gameState = oldGameState;
+            
+            html += '<div class="level-up-notification">';
+            html += '★ Способность улучшена до ур. ' + nextAb.skillLevel + '!<br>';
+            if (nextAb.cd !== currentAb.cd) html += 'КД: ' + currentAb.cd + ' → ' + nextAb.cd + ' ходов<br>';
+            if (nextAb.cost !== currentAb.cost) html += 'Стоимость: ' + currentAb.cost + ' → ' + nextAb.cost + ' вын<br>';
+            if (nextAb.duration !== currentAb.duration) html += 'Длительность: ' + currentAb.duration + ' → ' + nextAb.duration + ' ходов<br>';
+            if (nextAb.multiplier !== currentAb.multiplier) html += 'Множитель урона: ' + (currentAb.multiplier * 100).toFixed(0) + '% → ' + (nextAb.multiplier * 100).toFixed(0) + '%<br>';
+            if (nextAb.dmgMult !== currentAb.dmgMult) html += 'Множитель урона: ' + (currentAb.dmgMult * 100).toFixed(0) + '% → ' + (nextAb.dmgMult * 100).toFixed(0) + '%';
+            html += '</div>';
+        }
+        
+        html += '<div class="upgrade-buttons">';
+        html += '<a onclick="confirmUpgrade(\'' + id + '\')">[Улучшить]</a>';
+        html += '<a onclick="openDollProfile(\'' + id + '\')">[Отмена]</a>';
+        html += '</div>';
+    }
+    
+    html += '</div>';
+    document.getElementById('doll-upgrade-content').innerHTML = html;
+    switchScreen('doll-upgrade');
+}
+
+function confirmUpgrade(id) {
+    const dState = gameState.squad[id];
+    const expNeeded = expToNextLevel(dState.level);
+    if (dState.exp < expNeeded || dState.level >= 20) return;
+    
+    dState.exp -= expNeeded;
+    dState.level++;
+    
+    const newStats = getDollStats(id);
+    dState.hp = newStats.hp;
+    
+    addJournal('[' + formatTime() + '] ' + getDoll(id).name + ' повышена до уровня ' + dState.level + '!');
+    
+    if (dState.level % 5 === 0) {
+        const ab = getDollAbility(id);
+        addJournal('[' + formatTime() + '] Способность ' + getDoll(id).name + ' улучшена до ур. ' + ab.skillLevel + '!');
+    }
+    
+    openDollUpgrade(id);
+    saveGame();
+}
+
+function openDollGear(id) {
+    renderStatusBar();
+    const dData = getDoll(id);
+    const dState = gameState.squad[id];
+    const gear = dState.gear;
+    const weapon = DATABASE.items[dData.weapon];
+    
+    let html = '<div class="gear-screen"><h3>Снаряжение ' + dData.name + '</h3>';
+    html += '<div class="gear-section-title">СНАРЯЖЕНИЕ:</div>';
+    html += '<div class="gear-slot"><div class="gear-slot-name">Броня:</div>';
+    if (gear.armor) {
+        const item = DATABASE.items[gear.armor];
+        html += '<div class="gear-slot-item">' + item.name + ' <span class="gear-slot-bonus">(-' + Math.round(item.bonus.damageReduction * 100) + '% урона)</span></div>';
+        html += '<div class="gear-slot-action"><a onclick="unequipGear(\'' + id + '\', \'armor\')">(Снять)</a></div>';
+    } else {
+        html += '<div class="gear-slot-item">(Пусто)</div>';
+        html += '<div class="gear-slot-action"><a onclick="equipGear(\'' + id + '\', \'armor\')">(Экипировать)</a></div>';
+    }
+    html += '</div>';
+    html += '<div class="gear-slot"><div class="gear-slot-name">Дополнительно:</div>';
+    if (gear.utility) {
+        const item = DATABASE.items[gear.utility];
+        let bonusText = [];
+        if (item.bonus.accuracy) bonusText.push('+' + item.bonus.accuracy + ' точн');
+        if (item.bonus.evasion) bonusText.push('+' + item.bonus.evasion + ' уклон');
+        html += '<div class="gear-slot-item">' + item.name + ' <span class="gear-slot-bonus">(' + bonusText.join(', ') + ')</span></div>';
+        html += '<div class="gear-slot-action"><a onclick="unequipGear(\'' + id + '\', \'utility\')">(Снять)</a></div>';
+    } else {
+        html += '<div class="gear-slot-item">(Пусто)</div>';
+        html += '<div class="gear-slot-action"><a onclick="equipGear(\'' + id + '\', \'utility\')">(Экипировать)</a></div>';
+    }
+    html += '</div>';
+    html += '<div class="gear-mod-section"><div class="gear-section-title">ТЮНИНГ ОРУЖИЯ (' + weapon.name + '):</div>';
+    const modSlots = [
+        { key: 'scope', name: 'Прицел' },
+        { key: 'grip', name: 'Рукоять' },
+        { key: 'muzzle', name: 'Глушитель' },
+        { key: 'underbarrel', name: 'Подствольник' }
+    ];
+    modSlots.forEach(slot => {
+        html += '<div class="gear-mod-slot"><div class="gear-slot-name">' + slot.name + ':</div>';
+        if (gear.weaponMods[slot.key]) {
+            const item = DATABASE.items[gear.weaponMods[slot.key]];
+            let bonusText = [];
+            if (item.bonus.damage) bonusText.push((item.bonus.damage > 0 ? '+' : '') + item.bonus.damage + ' урон');
+            if (item.bonus.accuracy) bonusText.push('+' + item.bonus.accuracy + ' точн');
+            if (item.bonus.evasion) bonusText.push((item.bonus.evasion > 0 ? '+' : '') + item.bonus.evasion + ' уклон');
+            html += '<div class="gear-slot-item">' + item.name + ' <span class="gear-slot-bonus">(' + bonusText.join(', ') + ')</span></div>';
+            html += '<div class="gear-slot-action"><a onclick="unequipGear(\'' + id + '\', \'mod_' + slot.key + '\')">(Снять)</a></div>';
+        } else {
+            html += '<div class="gear-slot-item">(Пусто)</div>';
+            html += '<div class="gear-slot-action"><a onclick="equipGear(\'' + id + '\', \'mod_' + slot.key + '\')">(Экипировать)</a></div>';
+        }
+        html += '</div>';
+    });
+    html += '</div>';
+    html += '<hr><a onclick="openDollProfile(\'' + id + '\')">В профиль</a>';
+    html += '</div>';
+    document.getElementById('doll-gear-content').innerHTML = html;
+    switchScreen('doll-gear');
+}
+
+function equipGear(dollId, slot) {
+    const dData = getDoll(dollId);
+    const weapon = DATABASE.items[dData.weapon];
+    let filterFn;
+    if (slot === 'armor') filterFn = item => item.type === 'gear' && item.gearSlot === 'armor';
+    else if (slot === 'utility') filterFn = item => item.type === 'gear' && item.gearSlot === 'utility';
+    else if (slot.startsWith('mod_')) {
+        const modSlot = slot.replace('mod_', '');
+        filterFn = item => item.type === 'gear' && item.gearSlot === modSlot && item.weaponType && item.weaponType.includes(weapon.weaponClass);
+    }
+    const available = gameState.inventory.filter(item => filterFn(DATABASE.items[item.itemId]));
+    if (available.length === 0) {
+        addJournal('[' + formatTime() + '] Нет подходящих предметов в инвентаре.');
+        openDollGear(dollId);
+        return;
+    }
+    let html = '<div class="item-card"><h3>Выберите предмет:</h3>';
+    available.forEach((item) => {
+        const itemData = DATABASE.items[item.itemId];
+        let bonusText = [];
+        if (itemData.bonus.damage) bonusText.push((itemData.bonus.damage > 0 ? '+' : '') + itemData.bonus.damage + ' урон');
+        if (itemData.bonus.accuracy) bonusText.push('+' + itemData.bonus.accuracy + ' точн');
+        if (itemData.bonus.evasion) bonusText.push((itemData.bonus.evasion > 0 ? '+' : '') + itemData.bonus.evasion + ' уклон');
+        if (itemData.bonus.damageReduction) bonusText.push('-' + Math.round(itemData.bonus.damageReduction * 100) + '% урон');
+        html += `<a onclick="confirmEquipGear('${dollId}', '${slot}', '${item.itemId}')">${itemData.name} (${bonusText.join(', ')})</a><br>`;
+    });
+    html += '<br><a onclick="openDollGear(\'' + dollId + '\')">Отмена</a></div>';
+    document.getElementById('doll-gear-content').innerHTML = html;
+}
+
+function confirmEquipGear(dollId, slot, itemId) {
+    const invIdx = gameState.inventory.findIndex(i => i.itemId === itemId);
+    if (invIdx === -1) return;
+    const dState = gameState.squad[dollId];
+    let currentEquipped;
+    if (slot === 'armor') currentEquipped = dState.gear.armor;
+    else if (slot === 'utility') currentEquipped = dState.gear.utility;
+    else if (slot.startsWith('mod_')) { const modSlot = slot.replace('mod_', ''); currentEquipped = dState.gear.weaponMods[modSlot]; }
+    if (currentEquipped) gameState.inventory.push({ itemId: currentEquipped, qty: 1 });
+    if (slot === 'armor') dState.gear.armor = itemId;
+    else if (slot === 'utility') dState.gear.utility = itemId;
+    else if (slot.startsWith('mod_')) { const modSlot = slot.replace('mod_', ''); dState.gear.weaponMods[modSlot] = itemId; }
+    takeOne(invIdx);
+    addJournal('[' + formatTime() + '] ' + getDoll(dollId).name + ': экипировано ' + getItem(itemId).name);
+    openDollGear(dollId);
+    saveGame();
+}
+
+function unequipGear(dollId, slot) {
+    const dState = gameState.squad[dollId];
+    let currentEquipped;
+    if (slot === 'armor') currentEquipped = dState.gear.armor;
+    else if (slot === 'utility') currentEquipped = dState.gear.utility;
+    else if (slot.startsWith('mod_')) { const modSlot = slot.replace('mod_', ''); currentEquipped = dState.gear.weaponMods[modSlot]; }
+    if (!currentEquipped) return;
+    gameState.inventory.push({ itemId: currentEquipped, qty: 1 });
+    if (slot === 'armor') dState.gear.armor = null;
+    else if (slot === 'utility') dState.gear.utility = null;
+    else if (slot.startsWith('mod_')) { const modSlot = slot.replace('mod_', ''); dState.gear.weaponMods[modSlot] = null; }
+    addJournal('[' + formatTime() + '] ' + getDoll(dollId).name + ': снято ' + getItem(currentEquipped).name);
+    openDollGear(dollId);
+    saveGame();
+}
+
+function removeFromSquad(id) {
+    gameState.squad[id].active = false;
+    addJournal('[' + formatTime() + '] ' + getDoll(id).name + ' переведена в резерв.');
+    openDollProfile(id); saveGame();
+}
+function addToSquad(id) {
+    if (getActiveDolls().length >= SQUAD_LIMIT) { addJournal('[' + formatTime() + '] Отряд полон (макс ' + SQUAD_LIMIT + ').'); openDollProfile(id); return; }
+    gameState.squad[id].active = true;
+    addJournal('[' + formatTime() + '] ' + getDoll(id).name + ' возвращена в отряд.');
+    openDollProfile(id); saveGame();
+}
+function stubAction(name) { addJournal('[' + formatTime() + '] ' + name + ' — (в разработке)'); }
+
+function startBattle(enemyId) {
+    const enemyData = getEnemy(enemyId);
+    if (!enemyData) return;
+    gameState.battle = {
+        enemyId: enemyId,
+        enemies: [{ id: enemyId, hp: enemyData.hpMax, hpMax: enemyData.hpMax }],
+        turn: 1, stance: 'standing', fireMode: 'single', submenu: null, reloading: 0,
+        m4BuffTurns: 0, m4SkillCooldown: 0, enemyStunned: 0,
+        log: ['[' + formatTime() + '] Начался бой с ' + enemyData.name + '!']
+    };
+    renderBattle(); switchScreen('battle'); saveGame();
+}
+function startRandomBattle(tier) { const e = getRandomEnemy(tier); if (e) startBattle(e.id); }
+
+function renderBattle() {
+    if (!gameState.battle) return;
+    const enemyData = getEnemy(gameState.battle.enemyId);
+    const weapon = getEquippedWeapon();
+    document.getElementById('battle-header').textContent = '⚔ БОЙ: ' + enemyData.name;
+    let pHtml = '<div class="group-title">Враг:</div>';
+    gameState.battle.enemies.forEach(e => { const d = getEnemy(e.id); let line = `• ${d.name} | HP: ${e.hp}/${e.hpMax}`; if (gameState.battle.enemyStunned > 0) line += ` <span class="reloading-indicator">[Оглушён: ${gameState.battle.enemyStunned}]</span>`; pHtml += `<div class="participant">${line}</div>`; });
+    pHtml += '<div class="group-title">Мой отряд:</div>';
+    let pInfo = `• Командир | HP: ${gameState.hp}/${gameState.hpMax}`;
+    if (weapon && gameState.equipment.mainWeapon) {
+        const m = gameState.equipment.mainWeapon.mag;
+        pInfo += ` | ${weapon.name}: ${m.ammo}/${m.ammo + spareRounds(m.itemId)}`;
+    }
+    pInfo += ` | ${stanceNames[gameState.battle.stance]}`;
+    if (gameState.battle.reloading > 0) pInfo += ` <span class="reloading-indicator">[Перезарядка: ${gameState.battle.reloading}]</span>`;
+    pHtml += `<div class="participant">${pInfo}</div>`;
+    getBattleDolls().forEach(id => {
+        const dData = getDoll(id); const dState = gameState.squad[id];
+        const stats = getDollStats(id);
+        let dInfo = `• ${dData.name} (Ур.${dState.level}) | HP: ${dState.hp}/${stats.hp} | Вын: ${dState.stamina}/${dData.baseStamina}`;
+        if (id === 'm4a1' && gameState.battle.m4BuffTurns > 0) dInfo += ` <span class="buff-indicator">[Усиление: ${gameState.battle.m4BuffTurns}]</span>`;
+        pHtml += `<div class="participant">${dInfo}</div>`;
+    });
+    document.getElementById('battle-participants').innerHTML = pHtml;
+    ['standing', 'kneeling', 'lying'].forEach(s => { document.getElementById('stance-' + s).classList.toggle('active', gameState.battle.stance === s); });
+    const fb = document.getElementById('firemode-bar'); const fbb = document.getElementById('firemode-buttons');
+    if (weapon && weapon.fireModes && weapon.fireModes.length > 1) {
+        fb.style.display = 'block'; let bHtml = '';
+        weapon.fireModes.forEach(m => {
+            const act = gameState.battle.fireMode === m ? 'active' : '';
+            const dis = (m === 'burst' && gameState.equipment.mainWeapon.mag.ammo < 3) ? 'disabled' : '';
+            bHtml += `<span class="firemode-btn ${act} ${dis}" onclick="changeFireMode('${m}')">${fireModeNames[m]}</span>`;
+        });
+        fbb.innerHTML = bHtml;
+    } else fb.style.display = 'none';
+    let aHtml = '';
+    if (gameState.battle.submenu === 'abilities') {
+        aHtml += '<div class="section-title">СПОСОБНОСТИ:</div>';
+        getBattleDolls().forEach(id => {
+            const dData = getDoll(id); const ab = getDollAbility(id); const dState = gameState.squad[id];
+            const cdKey = id + 'SkillCd';
+            const cd = gameState.battle[cdKey] || 0;
+            const canUse = dState.hp > 0 && dState.stamina >= ab.cost && cd === 0;
+            const cdTxt = cd > 0 ? `КД: ${cd}` : 'КД: 0';
+            const disClass = canUse ? '' : 'style="color:#999;text-decoration:line-through;"';
+            const onclick = canUse ? `onclick="useDollAbility('${id}')"` : '';
+            aHtml += `<div style="margin-left:10px;"><b>${dData.name} (Ур.${dState.level}):</b></div>`;
+            aHtml += `<div style="margin-left:20px;"><a ${disClass} ${onclick}>► ${ab.name} (Ур.${ab.skillLevel}, ${ab.cost} вын, ${cdTxt})</a><br><span style="font-size:11px;color:#666;margin-left:20px;">${ab.desc}</span></div>`;
+        });
+        aHtml += `<br><a onclick="closeAbilitiesSubmenu()">► Назад</a>`;
+    } else {
+        aHtml += '<div class="section-title">Действия:</div>';
+        if (gameState.battle.reloading > 0) aHtml += `<span style="color:#999;">Перезарядка... (${gameState.battle.reloading})</span><br>`;
+        else {
+            if (weapon) aHtml += `<a onclick="battleAttackPlayer()">► Атаковать из ${weapon.name} (${fireModeNames[gameState.battle.fireMode]})</a><br>`;
+            aHtml += '<a onclick="battleReload()">► Перезарядить</a><br>';
+        }
+        aHtml += '<a onclick="battleUseMedkit()">► Аптечка</a><br>';
+        aHtml += '<a onclick="battleDefend()">► Укрыться</a><br>';
+        aHtml += '<a onclick="battleChangeWeapon()">► Сменить оружие</a><br>';
+        aHtml += '<a onclick="openAbilitiesSubmenu()">► Способности...</a><br>';
+        aHtml += '<a onclick="battleFlee()">► Сбежать</a>';
+    }
+    document.getElementById('battle-actions').innerHTML = aHtml;
+    const logEl = document.getElementById('battle-log');
+    logEl.innerHTML = gameState.battle.log.map(t => '<p>' + t + '</p>').join('');
+    logEl.scrollTop = logEl.scrollHeight;
+}
+
+function addBattleLog(t) { if (!gameState.battle) return; gameState.battle.log.push(t); renderBattle(); saveGame(); }
+function calculateHit(acc, eva) { return Math.random() * 100 < (acc / (acc + eva) * 100); }
+function calculateEnemyHit(eAcc, pEva, stance) { const baseMiss = 100 - (eAcc / (eAcc + pEva) * 100); const finalMiss = Math.min(95, baseMiss + (stanceMissBonus[stance]||0)); return Math.random() * 100 < (100 - finalMiss); }
+function calculateDamage(base) { return Math.floor(base * (0.8 + Math.random() * 0.4)); }
+
+function changeStance(s) {
+    if (!gameState.battle || gameState.battle.stance === s) return;
+    gameState.battle.stance = s;
+    let msg = 'Положение: ' + stanceNames[s].toLowerCase() + '. ';
+    if (s === 'kneeling') msg += '+25% к промаху врага.'; else if (s === 'lying') msg += '+50% к промаху врага.';
+    addBattleLog('[' + formatTime() + '] ' + msg);
+}
+function changeFireMode(m) {
+    if (!gameState.battle) return;
+    const w = getEquippedWeapon();
+    if (!w || !w.fireModes.includes(m)) return;
+    if (m === 'burst' && gameState.equipment.mainWeapon.mag.ammo < 3) { addBattleLog('Мало патронов для очереди!'); return; }
+    gameState.battle.fireMode = m;
+    addBattleLog('[' + formatTime() + '] Режим: ' + fireModeNames[m] + '.');
+}
+function openAbilitiesSubmenu() { if (!gameState.battle) return; gameState.battle.submenu = 'abilities'; renderBattle(); saveGame(); }
+function closeAbilitiesSubmenu() { if (!gameState.battle) return; gameState.battle.submenu = null; renderBattle(); saveGame(); }
+
+function useDollAbility(id) {
+    if (!gameState.battle) return;
+    const dData = getDoll(id); const ab = getDollAbility(id); const dState = gameState.squad[id];
+    const cdKey = id + 'SkillCd';
+    if (isAsleep(id)) return;
+    if (dState.hp <= 0) { addBattleLog(dData.name + ' выведена из строя!'); return; }
+    if (dState.stamina < ab.cost) { addBattleLog('У ' + dData.name + ' мало выносливости!'); return; }
+    if ((gameState.battle[cdKey] || 0) > 0) { addBattleLog('Способность ' + dData.name + ' на перезарядке!'); return; }
+    dState.stamina -= ab.cost;
+    gameState.battle[cdKey] = ab.cd;
+    if (id === 'm4a1') { gameState.battle.m4BuffTurns = ab.duration; gameState.battle.m4BuffMultiplier = ab.multiplier || 1; }
+    if (id === 'ak12') { gameState.battle.ak12BuffTurns = ab.duration; gameState.battle.ak12DmgMult = ab.dmgMult || 1; gameState.battle.ak12AccMult = ab.accMult || 1; }
+    if (id === 'ump9') { gameState.battle.enemyStunned = ab.duration; }
+    gameState.battle.submenu = null;
+    addBattleLog('[' + formatTime() + '] ' + dData.name + ': "' + ab.name + '" (Ур.' + ab.skillLevel + ')! ' + ab.desc + '.');
+    processDollAttacks(); if (gameState.battle) enemyTurn();
+}
+
+function battleReload() {
+    if (!gameState.battle) return;
+    const w = getEquippedWeapon();
+    if (!w || !gameState.equipment.mainWeapon) { addBattleLog('Нет оружия!'); return; }
+    const curMag = gameState.equipment.mainWeapon.mag; const magData = getItem(curMag.itemId);
+    if (curMag.ammo === magData.capacity) { addBattleLog('Магазин полон!'); return; }
+    const idx = bestMagIndex(curMag.itemId);
+    if (idx === -1 || gameState.inventory[idx].ammo <= curMag.ammo) { addBattleLog('Нет магазинов полнее!'); return; }
+    const newMag = takeOne(idx); gameState.inventory.push(curMag); normalizeInventory();
+    gameState.equipment.mainWeapon.mag = newMag;
+    gameState.battle.reloading = w.reloadTurns;
+    addBattleLog('[' + formatTime() + '] Перезарядка... (' + w.reloadTurns + ' хода)');
+    processDollAttacks(); if (gameState.battle) enemyTurn();
+}
+
+function battleAttackPlayer() {
+    if (!gameState.battle) return;
+    const w = getEquippedWeapon();
+    if (!w || !gameState.equipment.mainWeapon) { addBattleLog('Нет оружия!'); return; }
+    if (gameState.battle.reloading > 0) { addBattleLog('Перезарядка!'); return; }
+    const mag = gameState.equipment.mainWeapon.mag; const magData = getItem(mag.itemId);
+    if (mag.ammo === 0) {
+        const idx = bestMagIndex(mag.itemId);
+        if (idx !== -1) { addBattleLog('Магазин пуст! Автоперезарядка...'); battleReload(); return; }
+        else { addBattleLog('Магазин пуст и нет запасных!'); return; }
+    }
+    const fm = gameState.battle.fireMode;
+    let ammoCost = 1, dmgMult = 1, accMult = 1;
+    if (fm === 'burst') {
+        if (mag.ammo < 3) { addBattleLog('Мало патронов для очереди!'); return; }
+        ammoCost = 3; dmgMult = 2.5; accMult = 1 - (burstAccuracyPenalty[w.weaponClass] || 0);
+    }
+    mag.ammo -= ammoCost;
+    const enemy = gameState.battle.enemies[0]; const eData = getEnemy(enemy.id);
+    const hit = calculateHit(w.stats.accuracy * accMult, eData.evasion);
+    if (hit) {
+        let dmg = calculateDamage(w.stats.damage * dmgMult);
+        const crit = Math.random() < 0.15;
+        if (crit) { dmg = Math.floor(dmg * 1.5); addBattleLog('[' + formatTime() + '] Крит! Урон: ' + dmg + '.'); }
+        else { addBattleLog('[' + formatTime() + '] ' + (fm==='burst'?'Очередью':'Выстрел') + ' из ' + w.name + '. Попадание! Урон: ' + dmg + '.'); }
+        enemy.hp -= dmg; addBattleLog('HP врага: ' + enemy.hp + '/' + enemy.hpMax);
+    } else addBattleLog('[' + formatTime() + '] Промах из ' + w.name + '.');
+    if (enemy.hp <= 0) endBattleVictory();
+    else { processDollAttacks(); if (gameState.battle) enemyTurn(); }
+}
+
+function processDollAttacks() {
+    if (!gameState.battle) return;
+    const enemy = gameState.battle.enemies[0];
+    if (enemy.hp <= 0) return;
+    getActiveDolls().forEach(id => {
+        if (enemy.hp <= 0) return;
+        const dData = getDoll(id); const dState = gameState.squad[id];
+        const stats = getDollStats(id);
+        if (dState.hp <= 0) return;
+        if (dState.stamina < 2) { addBattleLog('[' + formatTime() + '] ' + dData.name + ' устала и пропускает ход.'); return; }
+        dState.stamina -= 2;
+        let dmg = calculateDamage(stats.damage);
+        let acc = stats.accuracy;
+        if (id === 'm4a1' && gameState.battle.m4BuffTurns > 0) {
+            const mult = gameState.battle.m4BuffMultiplier || 1.4;
+            dmg = Math.floor(dmg * mult);
+            gameState.battle.m4BuffTurns--; if (gameState.battle.m4BuffTurns === 0) addBattleLog('[' + formatTime() + '] Действие "Усиление урона" завершено.');
+        }
+        if (id === 'ak12' && gameState.battle.ak12BuffTurns > 0) {
+            const dmgMult = gameState.battle.ak12DmgMult || 1.3;
+            const accMult = gameState.battle.ak12AccMult || 1.15;
+            dmg = Math.floor(dmg * dmgMult); acc = Math.floor(acc * accMult);
+            gameState.battle.ak12BuffTurns--; if (gameState.battle.ak12BuffTurns === 0) addBattleLog('[' + formatTime() + '] Действие "Глаз снежного волка" завершено.');
+        }
+        const hit = calculateHit(acc, enemy.evasion);
+        if (hit) {
+            const crit = Math.random() < 0.2;
+            if (crit) { dmg = Math.floor(dmg * 1.5); addBattleLog('[' + formatTime() + '] ' + dData.name + ' атакует. Крит! Урон: ' + dmg + '.'); }
+            else addBattleLog('[' + formatTime() + '] ' + dData.name + ' атакует. Попадание! Урон: ' + dmg + '.');
+            enemy.hp -= dmg; addBattleLog('HP врага: ' + enemy.hp + '/' + enemy.hpMax);
+        } else addBattleLog('[' + formatTime() + '] ' + dData.name + ' атакует. Промах.');
+    });
+    if (enemy.hp <= 0) endBattleVictory();
+}
+
+function battleUseMedkit() {
+    if (!gameState.battle) return;
+    const idx = battleMedkitIndex();
+    if (idx === -1) { addBattleLog('Нет аптечек!'); return; }
+    const kit = getItem(takeOne(idx).itemId);
+    gameState.hp = Math.min(gameState.hpMax, gameState.hp + kit.healAmount);
+    addBattleLog('[' + formatTime() + '] ' + kit.name + ' использована. HP: ' + gameState.hp + '/' + gameState.hpMax);
+    processDollAttacks(); if (gameState.battle) enemyTurn();
+}
+function battleDefend() {
+    if (!gameState.battle) return;
+    addBattleLog('[' + formatTime() + '] Вы укрылись.');
+    processDollAttacks(); if (gameState.battle) enemyTurn(true);
+}
+function battleChangeWeapon() {
+    if (!gameState.battle) return;
+    const weapons = gameState.inventory.filter(i => getItem(i.itemId).type === 'weapon');
+    if (weapons.length === 0) { addBattleLog('Нет другого оружия!'); return; }
+    const nw = weapons[0]; const nwData = getItem(nw.itemId);
+    if (gameState.equipment.mainWeapon) gameState.inventory.push(gameState.equipment.mainWeapon);
+    gameState.equipment.mainWeapon = { itemId: nw.itemId, mag: nw.mag, condition: nw.condition || 100 };
+    gameState.inventory.splice(gameState.inventory.indexOf(nw), 1);
+    gameState.battle.fireMode = 'single';
+    addBattleLog('[' + formatTime() + '] Вы достали ' + nwData.name + '.');
+    processDollAttacks(); if (gameState.battle) enemyTurn();
+}
+function battleFlee() {
+    if (!gameState.battle) return;
+    if (Math.random() < 0.5) {
+        addBattleLog('[' + formatTime() + '] Побег удался!');
+        gameState.battle = null; addJournal('[' + formatTime() + '] Бой прерван.');
+        switchScreen('main'); renderLocation(); saveGame();
+    } else { addBattleLog('[' + formatTime() + '] Побег не удался!'); processDollAttacks(); if (gameState.battle) enemyTurn(); }
+}
+
+function enemyTurn(playerDefending) {
+    if (!gameState.battle) return;
+    const eData = getEnemy(gameState.battle.enemyId);
+    const stance = gameState.battle.stance;
+    if (gameState.battle.reloading > 0) { gameState.battle.reloading--; addBattleLog('[' + formatTime() + '] Перезарядка... (' + gameState.battle.reloading + ')'); }
+    if (gameState.battle.enemyStunned > 0) {
+        gameState.battle.enemyStunned--;
+        addBattleLog('[' + formatTime() + '] ' + eData.name + ' оглушён и пропускает ход.');
+    } else {
+        const targets = ['commander', ...getBattleDolls()];
+        const target = targets[Math.floor(Math.random() * targets.length)];
+        if (target === 'commander') {
+            const hit = calculateEnemyHit(eData.accuracy, 20, stance);
+            if (hit) {
+                let dmg = calculateDamage(eData.damage);
+                const armor = getEquippedArmor();
+                if (armor) { dmg = Math.floor(dmg * (1 - armor.stats.damageReduction)); addBattleLog('[' + formatTime() + '] ' + eData.name + ' атакует вас. Броня поглотила часть урона.'); }
+                if (playerDefending) dmg = Math.floor(dmg * 0.5);
+                gameState.hp -= dmg;
+                addBattleLog('[' + formatTime() + '] ' + eData.name + ' атакует вас. Попадание! Урон: ' + dmg + '. HP: ' + gameState.hp + '/' + gameState.hpMax);
+            } else addBattleLog('[' + formatTime() + '] ' + eData.name + ' атакует вас. Промах.' + (stance !== 'standing' ? ' (Стойка помогла!)' : ''));
+        } else {
+            const dData = getDoll(target); const dState = gameState.squad[target];
+            const stats = getDollStats(target);
+            const hit = calculateEnemyHit(eData.accuracy, stats.evasion, 'standing');
+            if (hit) {
+                let dmg = calculateDamage(eData.damage);
+                if (stats.damageReduction > 0) { dmg = Math.floor(dmg * (1 - stats.damageReduction)); }
+                dState.hp = Math.max(0, dState.hp - dmg);
+                addBattleLog('[' + formatTime() + '] ' + eData.name + ' атакует ' + dData.name + '. Попадание! Урон: ' + dmg + '. HP ' + dData.name + ': ' + dState.hp + '/' + stats.hp);
+            } else addBattleLog('[' + formatTime() + '] ' + eData.name + ' атакует ' + dData.name + '. Промах.');
+        }
+    }
+    if (gameState.hp <= 0) endBattleDefeat();
+    else {
+        getAllDolls().forEach(id => { const k = id + 'SkillCd'; if ((gameState.battle[k] || 0) > 0) gameState.battle[k]--; });
+        gameState.battle.turn++;
+        renderBattle(); saveGame();
+    }
+}
+
+function endBattleVictory() {
+    if (!gameState.battle) return;
+    const eData = getEnemy(gameState.battle.enemyId);
+    const loot = generateLoot(eData);
+    addBattleLog('[' + formatTime() + '] Победа! ' + eData.name + ' уничтожен.');
+    let lText = 'Получено: '; let lParts = [];
+    if (loot.exp > 0) {
+        gameState.exp += loot.exp;
+        getActiveDolls().forEach(id => { gameState.squad[id].exp += loot.exp; });
+        lParts.push(loot.exp + ' опыта');
+    }
+    if (loot.credits > 0) { gameState.credits += loot.credits; lParts.push(loot.credits + ' кредитов'); }
+    if (loot.ammo > 0) {
+        const w = getEquippedWeapon();
+        if (w) { const aId = w.caliber === '9x18' ? 'ammo_9x18' : 'ammo_545'; const aIdx = gameState.inventory.findIndex(i => i.itemId === aId); if (aIdx !== -1) gameState.inventory[aIdx].qty += loot.ammo; else gameState.inventory.push({ itemId: aId, qty: loot.ammo }); }
+        lParts.push(loot.ammo + ' патронов');
+    }
+    if (loot.items.length > 0) {
+        loot.items.forEach(iId => {
+            const iData = getItem(iId);
+            if (iData) {
+                if (iData.type === 'consumable') { const ex = gameState.inventory.find(i => i.itemId === iId); if (ex) ex.qty++; else gameState.inventory.push({ itemId: iId, qty: 1 }); }
+                else if (iData.type === 'magazine') gameState.inventory.push({ itemId: iId, ammo: iData.capacity });
+                else if (iData.type === 'gear') gameState.inventory.push({ itemId: iId, qty: 1 });
+                else gameState.inventory.push({ itemId: iId, qty: 1 });
+                lParts.push(iData.name);
+            }
+        });
+    }
+    lText += lParts.join(', ');
+    addBattleLog(lText); gameState.battle = null; addJournal('[' + formatTime() + '] Победа! ' + eData.name + ' уничтожен. ' + lText);
+    gameState.battle = null;
+    setTimeout(() => { switchScreen('main'); renderLocation(); saveGame(); }, 2000);
+}
+
+function endBattleDefeat() {
+    if (!gameState.battle) return;
+    addBattleLog('[' + formatTime() + '] Вы потеряли сознание...');
+    addJournal('[' + formatTime() + '] Поражение. Эвакуация на базу.');
+    gameState.hp = 1; gameState.credits = Math.floor(gameState.credits * 0.8);
+    gameState.currentLocation = 'base_courtyard'; gameState.battle = null;
+    setTimeout(() => { switchScreen('main'); renderLocation(); saveGame(); }, 2000);
+}
+
+function actionSearchArea() {
+    const loc = getLocation(gameState.currentLocation);
+    if (!loc || loc.enemyTier === 0) { addJournal('[' + formatTime() + '] Здесь безопасно.'); saveGame(); return; }
+    if (gameState.energy < 5) { addJournal('[' + formatTime() + '] Мало энергии.'); saveGame(); return; }
+    gameState.energy -= 5;
+    if (Math.random() < 0.5) { addJournal('[' + formatTime() + '] Враг!'); startRandomBattle(loc.enemyTier); }
+    else {
+        const l = randomRange(3, 7); const w = getEquippedWeapon();
+        if (w) { const aId = w.caliber === '9x18' ? 'ammo_9x18' : 'ammo_545'; const aIdx = gameState.inventory.findIndex(i => i.itemId === aId); if (aIdx !== -1) gameState.inventory[aIdx].qty += l; else gameState.inventory.push({ itemId: aId, qty: l }); }
+        addJournal('[' + formatTime() + '] Найден тайник: ' + l + ' патронов.'); renderLocation(); saveGame();
+    }
+}
+function actionSearchPost() {
+    const loc = getLocation(gameState.currentLocation);
+    if (!loc || loc.enemyTier === 0) { addJournal('[' + formatTime() + '] Здесь безопасно.'); saveGame(); return; }
+    if (gameState.energy < 5) { addJournal('[' + formatTime() + '] Мало энергии.'); saveGame(); return; }
+    gameState.energy -= 5;
+    if (Math.random() < 0.6) { addJournal('[' + formatTime() + '] Враг!'); startRandomBattle(loc.enemyTier); }
+    else {
+        const l = randomRange(3, 7); const w = getEquippedWeapon();
+        if (w) { const aId = w.caliber === '9x18' ? 'ammo_9x18' : 'ammo_545'; const aIdx = gameState.inventory.findIndex(i => i.itemId === aId); if (aIdx !== -1) gameState.inventory[aIdx].qty += l; else gameState.inventory.push({ itemId: aId, qty: l }); }
+        addJournal('[' + formatTime() + '] Найден тайник: ' + l + ' патронов.'); renderLocation(); saveGame();
+    }
+}
+function actionClearPost() {
+    const loc = getLocation(gameState.currentLocation);
+    if (!loc || loc.enemyTier === 0) { addJournal('[' + formatTime() + '] Здесь безопасно.'); saveGame(); return; }
+    if (gameState.energy < 10) { addJournal('[' + formatTime() + '] Мало энергии.'); saveGame(); return; }
+    gameState.energy -= 10;
+    if (Math.random() < 0.9) { addJournal('[' + formatTime() + '] Зачистка...'); startRandomBattle(loc.enemyTier); }
+    else { addJournal('[' + formatTime() + '] Пост пуст.'); renderLocation(); saveGame(); }
+}
+
+function handleAction(name, type) {
+    if (type === 'sleep') actionSleep();
+    else if (type === 'talk_M4A1') actionTalk('M4A1');
+    else if (type === 'talk_UMP45') actionTalk('UMP45');
+    else if (type === 'search_area') actionSearchArea();
+    else if (type === 'search_post') actionSearchPost();
+    else if (type === 'clear_post') actionClearPost();
+    else if (type === 'sit_fire') actionSitFire();
+    else if (type === 'sit_lounge') actionSitLounge();
+    else if (type === 'medbay_heal_self') actionMedbayHealSelf();
+    else if (type === 'medbay_repair_dolls') actionMedbayRepairDolls();
+    else if (type === 'stub') addJournal('[' + formatTime() + '] ' + name + ' — (заглушка)');
+}
+function toggleBlock(id) { document.getElementById(id).classList.toggle('active'); }
+function switchScreen(name) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-' + name).classList.add('active');
+    const bar = document.getElementById('global-status-bar');
+    bar.style.display = (name === 'battle') ? 'none' : 'block';
+    if (name === 'inventory') renderInventory();
+    if (name === 'profile') renderProfile();
+    if (name === 'squad') renderSquad();
+    if (name === 'main') renderStatusBar();
+    window.scrollTo(0, 0);
+}
+function addJournal(t) { gameState.journal.unshift(t); if (gameState.journal.length > 50) gameState.journal.pop(); renderJournal(); saveGame(); }
+function renderJournal() { document.getElementById('journal-entries').innerHTML = gameState.journal.map(t => '<p>' + t + '</p>').join(''); }
+
+function renderInventory() {
+    normalizeInventory();
+    renderStatusBar();
+    let html = '<h3>Предметы:</h3>';
+    if (gameState.inventory.length === 0) html += '<p>Пуст.</p>';
+    else {
+        gameState.inventory.forEach((item, idx) => {
+            const d = getItem(item.itemId);
+            let dn = d.name, qt = '', at = '';
+            if (d.type === 'magazine') { dn = getMagName(item); if (item.qty > 1) qt = ' x' + item.qty; }
+            else if (d.type === 'ammo') qt = ' x' + item.qty;
+            else if (item.qty > 1) qt = ' x' + item.qty;
+            if (d.type === 'weapon' && item.mag) at = ' [' + item.mag.ammo + '/' + getItem(d.magType).capacity + ']';
+            html += `<a onclick="openItemCard(${idx})">• ${dn}${qt}${at}</a><br>`;
+        });
+    }
+    html += `<p>💰 Кредиты: ${gameState.credits}</p>`;
+    document.getElementById('inventory-list').innerHTML = html;
+    document.getElementById('item-card-container').innerHTML = '';
+}
+function openItemCard(idx) {
+    const item = gameState.inventory[idx]; const d = getItem(item.itemId);
+    let html = '<div class="item-card"><h3>' + (d.type === 'magazine' ? getMagName(item) : d.name) + '</h3><p>' + d.description + '</p>';
+    if (d.type === 'weapon') {
+        const mc = getItem(d.magType).capacity;
+        html += '<div class="stats">Класс: ' + d.weaponClass + ' | Урон: ' + d.stats.damage + ' | Точн: ' + d.stats.accuracy + '<br>Магазин: ' + item.mag.ammo + '/' + mc + '<br>Режимы: ' + d.fireModes.map(m => fireModeNames[m]).join(', ') + '</div>';
+        html += '<br><a onclick="equipItem(' + idx + ')">Экипировать</a>';
+    } else if (d.type === 'armor') {
+        html += '<div class="stats">Защита: ' + Math.round(d.stats.damageReduction * 100) + '%</div><br><a onclick="equipItem(' + idx + ')">Экипировать</a>';
+    } else if (d.type === 'magazine') {
+        html += '<div class="stats">Калибр: ' + d.caliber + ' | Патронов: ' + item.ammo + '/' + d.capacity + '</div>';
+        if (item.ammo < d.capacity) html += '<br><a onclick="chargeMagazine(' + idx + ')">Зарядить (2 эн)</a>';
+    } else if (d.type === 'ammo') { html += '<div class="stats">Калибр: ' + d.caliber + ' | Кол-во: ' + item.qty + '</div>'; }
+    else if (d.type === 'gear') {
+        let bonusText = [];
+        if (d.bonus.damage) bonusText.push((d.bonus.damage > 0 ? '+' : '') + d.bonus.damage + ' урон');
+        if (d.bonus.accuracy) bonusText.push('+' + d.bonus.accuracy + ' точн');
+        if (d.bonus.evasion) bonusText.push((d.bonus.evasion > 0 ? '+' : '') + d.bonus.evasion + ' уклон');
+        if (d.bonus.damageReduction) bonusText.push('-' + Math.round(d.bonus.damageReduction * 100) + '% урон');
+        html += '<div class="stats">Тип: ' + d.gearSlot + ' | Бонус: ' + bonusText.join(', ') + '</div>';
+        html += '<div class="stats" style="color:#999;font-size:12px;">Экипируется через профиль куклы → Снаряжение.</div>';
+    } else if (d.type === 'consumable') {
+        let bonusText = [];
+        if (d.healAmount) bonusText.push('+' + d.healAmount + ' HP (игрок)');
+        if (d.repairAmount) bonusText.push('+' + d.repairAmount + ' HP (кукла)');
+        html += '<div class="stats">' + bonusText.join(', ') + '</div>';
+        if (d.staminaAmount) html += '<br><a onclick="showRationSelection(\'' + item.itemId + '\')">Дать кукле</a>';
+        if (d.healAmount && gameState.hp < gameState.hpMax) {
+            html += '<br><a onclick="useMedkit(\'' + item.itemId + '\')">Использовать на себе</a>';
+        }
+        if (d.repairAmount) {
+            html += '<br><a onclick="showDollSelectionForRepair(\'' + item.itemId + '\')">Использовать на кукле</a>';
+        }
+    }
+    html += ' | <a onclick="renderInventory()">Закрыть</a></div>';
+    document.getElementById('item-card-container').innerHTML = html;
+}
+function chargeMagazine(idx) {
+    let item = gameState.inventory[idx]; const d = getItem(item.itemId);
+    if (gameState.energy < 2) { addJournal('[' + formatTime() + '] Мало энергии.'); renderInventory(); saveGame(); return; }
+    const aId = d.caliber === '9x18' ? 'ammo_9x18' : 'ammo_545';
+    const aIdx = gameState.inventory.findIndex(i => i.itemId === aId);
+    if (aIdx === -1 || gameState.inventory[aIdx].qty <= 0) { addJournal('[' + formatTime() + '] Нет патронов.'); renderInventory(); saveGame(); return; }
+    const need = d.capacity - item.ammo; const avail = gameState.inventory[aIdx].qty; const load = Math.min(need, avail);
+    gameState.inventory[aIdx].qty -= load;
+    item = takeOne(idx); item.ammo += load; gameState.inventory.push(item);
+    gameState.energy -= 2;
+    addJournal('[' + formatTime() + '] Магазин заряжен: +' + load + ' патр.'); renderInventory(); saveGame();
+}
+function equipItem(idx) {
+    const item = gameState.inventory[idx]; const d = getItem(item.itemId);
+    if (d.type === 'gear') { addJournal('[' + formatTime() + '] Снаряжение экипируется через профиль куклы.'); return; }
+    const old = gameState.equipment[d.slot];
+    if (d.type === 'weapon') gameState.equipment[d.slot] = { itemId: item.itemId, mag: item.mag, condition: item.condition || 100 };
+    else gameState.equipment[d.slot] = item.itemId;
+    takeOne(idx);
+    if (old) gameState.inventory.push(typeof old === 'string' ? { itemId: old, qty: 1 } : old);
+    addJournal('[' + formatTime() + '] Экипировано: ' + d.name); renderInventory(); saveGame();
+}
+function renderProfile() {
+    renderStatusBar();
+    let html = '<p>Позывной: Командир<br>Ранг: Лейтенант G&K<br>HP: ' + gameState.hp + '/' + gameState.hpMax + '<br>Энергия: ' + gameState.energy + '/' + gameState.energyMax + '<br>Опыт: ' + gameState.exp + '</p>';
+    document.getElementById('profile-stats').innerHTML = html;
+    const slots = [{k:'head',l:'Голова'},{k:'body',l:'Тело'},{k:'legs',l:'Ноги'},{k:'boots',l:'Обувь'},{k:'mainWeapon',l:'Оружие'},{k:'offWeapon',l:'Доп. оружие'}];
+    let eHtml = '';
+    slots.forEach(s => {
+        const eq = gameState.equipment[s.k]; let n = '— Пусто —', c = false;
+        if (eq) {
+            if (typeof eq === 'object' && eq.mag) { const wd = getItem(eq.itemId); n = wd.name + ' [' + eq.mag.ammo + '/' + getItem(wd.magType).capacity + ']'; }
+            else if (typeof eq === 'object') n = getItem(eq.itemId).name;
+            else n = getItem(eq).name;
+            c = true;
+        }
+        eHtml += '<div class="equip-slot"><span class="slot-label">' + s.l + ':</span> ' + (c ? `<a onclick="openEquipCard('${s.k}')">${n}</a>` : n) + '</div>';
+    });
+    document.getElementById('equipment-slots').innerHTML = eHtml;
+    document.getElementById('equip-card-container').innerHTML = '';
+}
+function openEquipCard(slot) {
+    const eq = gameState.equipment[slot]; if (!eq) return;
+    let id, d;
+    if (typeof eq === 'object' && eq.mag) { id = eq.itemId; d = getItem(id); }
+    else if (typeof eq === 'object') { id = eq.itemId; d = getItem(id); }
+    else { id = eq; d = getItem(id); }
+    let html = '<div class="item-card"><h3>' + d.name + '</h3><p>' + d.description + '</p>';
+    if (d.type === 'weapon') {
+        const mc = getItem(d.magType).capacity;
+        html += '<div class="stats">Класс: ' + d.weaponClass + ' | Урон: ' + d.stats.damage + '<br>Магазин: ' + eq.mag.ammo + '/' + mc + '</div>';
+    } else if (d.type === 'armor') { html += '<div class="stats">Защита: ' + Math.round(d.stats.damageReduction * 100) + '%</div>'; }
+    html += '<br><a onclick="unequipItem(\'' + slot + '\')">Снять</a> | <a onclick="renderProfile()">Закрыть</a></div>';
+    document.getElementById('equip-card-container').innerHTML = html;
+}
+function unequipItem(slot) {
+    const eq = gameState.equipment[slot]; if (!eq) return;
+    const d = (typeof eq === 'object' && eq.mag) ? getItem(eq.itemId) : (typeof eq === 'object' ? getItem(eq.itemId) : getItem(eq));
+    gameState.inventory.push(typeof eq === 'string' ? { itemId: eq, qty: 1 } : eq); gameState.equipment[slot] = null;
+    addJournal('[' + formatTime() + '] Снято: ' + d.name); renderProfile(); saveGame();
+}
+
+window.addEventListener('load', function() { 
+    if (typeof loadGame === 'function') loadGame(); 
+});
+</script>
+<script src="squad.js"></script>
+<script src="life.js"></script>
+<script src="campfire.js"></script>
+<script src="medbay.js"></script>
+<script src="story.js"></script>
+</body>
+</html>
