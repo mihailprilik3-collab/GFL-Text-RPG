@@ -60,7 +60,8 @@ const DATABASE = {
         sf_jaeger: { name: 'Jaeger (Егерь)', tier: 2, hp: 60, hpMax: 60, damage: 45, accuracy: 95, evasion: 10, loot: { exp: [25, 35], credits: [40, 60], ammo: [12, 20], medkit: 0.20, rareItem: { chance: 0.08, pool: ['mag_ak', 'armor_light', 'armor_medium'] } } },
         sf_dragoon: { name: 'Dragoon (Драгун)', tier: 3, hp: 150, hpMax: 150, damage: 35, accuracy: 55, evasion: 20, loot: { exp: [40, 60], credits: [60, 100], ammo: [15, 25], medkit: 0.25, rareItem: { chance: 0.10, pool: ['mag_ak', 'armor_medium', 'armor_heavy'] } } },
         sf_guard: { name: 'Guard (Страж)', tier: 3, hp: 200, hpMax: 200, damage: 10, accuracy: 45, evasion: 15, loot: { exp: [40, 60], credits: [60, 100], ammo: [15, 25], medkit: 0.25, rareItem: { chance: 0.10, pool: ['armor_medium', 'armor_heavy', 'dry_ration'] } } },
-        sf_aegis: { name: 'Aegis (Эгида)', tier: 3, hp: 180, hpMax: 180, damage: 12, accuracy: 25, evasion: 0, armor: 70, loot: { exp: [40, 60], credits: [60, 100], ammo: [15, 25], medkit: 0.25, rareItem: { chance: 0.10, pool: ['armor_medium', 'armor_heavy', 'dry_ration'] } } },
+        sf_aegis: { name: 'Aegis (Эгида)', tier: 3, hp: 180, hpMax: 180, damage: 12, accuracy: 25, evasion: 0, armor: 35, loot: { exp: [40, 60], credits: [60, 100], ammo: [15, 25], medkit: 0.25, rareItem: { chance: 0.10, pool: ['armor_medium', 'armor_heavy', 'dry_ration'] } } },
+        sf_dragoon_elite: { name: 'Драгун «Палач Депо»', named: true, tier: 3, hp: 320, hpMax: 320, damage: 40, accuracy: 60, evasion: 20, loot: { exp: [90, 110], credits: [150, 200], ammo: [30, 40], medkit: 1, rareItem: { chance: 1, pool: ['armor_heavy'] } } },
         sf_goliath: { name: 'Goliath (Голиаф)', tier: 3, hp: 100, hpMax: 100, damage: 100, accuracy: 0, evasion: 0, loot: { exp: [50, 70], credits: [80, 120], ammo: [20, 30], medkit: 0.30, rareItem: { chance: 0.12, pool: ['armor_heavy', 'mag_ak'] } } }
     },
 

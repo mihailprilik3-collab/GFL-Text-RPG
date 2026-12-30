@@ -8,7 +8,7 @@ const TIME_RANGES = [
 ];
 function getTimeRange() { const h = gameState.timeHours; for (const r of TIME_RANGES) { if (h >= r.from && h <= r.to) return r; } return TIME_RANGES[0]; }
 function gameMinutes() { return (gameState.day || 0) * 1440 + gameState.timeHours * 60 + gameState.timeMinutes; }
-function dollsAt(locId) { const range = getTimeRange().key; return getAllDolls().filter(id => { if (isAsleep(id)) return false; const s = DATABASE.dolls[id].schedule; return s && s[range] === locId; }); }
+function dollsAt(locId) { const range = getTimeRange().key; return getAllDolls().filter(id => { if (isAsleep(id) || gameState.squad[id].hp <= 0) return false; const s = DATABASE.dolls[id].schedule; return s && s[range] === locId; }); }
 function placeKey(locId) { if (locId === 'base_courtyard_fire') return 'fire'; if (locId === 'base_barracks_lounge') return 'lounge'; return null; }
 
 function ensureMemory(id) { const s = gameState.squad[id]; if (!s.memory) s.memory = { jointSorties: 0, wasWounded: false, justLeveled: false, wasBenched: false, lastTalkTime: -999, talks: 0, firstMeeting: true, saved: false, abandoned: false }; return s.memory; }
@@ -37,7 +37,7 @@ function pickLine(id, situation, topic) {
     gameState.dialogueLastLine[key] = idx;
     return pool[idx];
 }
-function startDialogue(id) { if (isAsleep(id)) return; ensureMemory(id); const situation = getSituation(id); gameState.dialogue = { id, situation, stage: 'topics', line: pickLine(id, situation, 'greet') }; renderDialogue(); switchScreen('doll-dialogue'); }
+function startDialogue(id) { if (isAsleep(id) || gameState.squad[id].hp <= 0) return; ensureMemory(id); const situation = getSituation(id); gameState.dialogue = { id, situation, stage: 'topics', line: pickLine(id, situation, 'greet') }; renderDialogue(); switchScreen('doll-dialogue'); }
 function renderDialogue() {
     const d = gameState.dialogue; if (!d) return; const doll = getDoll(d.id);
     let h = '<div class="dialogue-card"><div class="dialogue-speaker">' + doll.name + '<span class="dialogue-trust">(' + trustLabel(d.id) + ')</span></div>';
@@ -54,7 +54,7 @@ function endDialogue() { const d = gameState.dialogue; if (d) { const m = ensure
 
 function maybeInitiative() {
     if (Math.random() > 0.18) return;
-    const dolls = getAllDolls().filter(x => !isAsleep(x)); if (!dolls.length) return;
+    const dolls = getAllDolls().filter(x => !isAsleep(x) && gameState.squad[x].hp > 0); if (!dolls.length) return;
     const id = dolls[Math.floor(Math.random() * dolls.length)];
     const src = dialogueSource();
     const pool = (src[id] && src[id].initiative) ? src[id].initiative : [getDoll(id).name + ': "Командир, будь осторожен на вылазке. Я прикрою, если что."'];
@@ -65,42 +65,6 @@ function maybeInitiative() {
 }
 
 // ===== Битовые ambient-сцены (гибридный темп) =====
-function ambientSource() { return (typeof window !== 'undefined' && window.AMBIENT_THREADS) ? window.AMBIENT_THREADS : window.AMBIENT_THREADS_FALLBACK; }
-function shuffle(a) { const r = a.slice(); for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; }
-function buildScene(locId) {
-    const pk = placeKey(locId); const present = dollsAt(locId);
-    const threads = ambientSource().filter(t => (t.place === 'any' || t.place === pk) && t.participants.length <= present.length && t.participants.every(p => present.includes(p)));
-    if (!threads.length) { gameState.ambientScene = null; return; }
-    let pool = threads.filter(t => t.id !== gameState.lastAmbientThread); if (!pool.length) pool = threads;
-    const th = pool[Math.floor(Math.random() * pool.length)];
-    gameState.lastAmbientThread = th.id;
-    let queue = th.beats.slice();
-    shuffle(th.actions || []).forEach(a => { queue.splice(Math.floor(Math.random() * (queue.length + 1)), 0, a); });
-    (th.reactive || []).forEach(r => { if (ensureMemory(r.who)[r.flag]) queue.splice(Math.floor(Math.random() * (queue.length + 1)), 0, r.beat); });
-    queue.push(th.close);
-    gameState.ambientScene = { place: locId, threadId: th.id, queue, shown: Math.min(2, queue.length) };
-}
-function beatHtml(b) {
-    const who = b.who ? getDoll(b.who).name : '';
-    if (b.type === 'action') return '<div class="ambient-line beat-action">' + b.text + '</div>';
-    if (b.type === 'reaction') return '<div class="ambient-line beat-reaction">' + (who ? '<b>' + who + ':</b> ' : '') + b.text + '</div>';
-    return '<div class="ambient-line">' + (who ? '<b>' + who + ':</b> ' : '') + b.text + '</div>';
-}
-function renderAmbient(loc) {
-    const cont = document.getElementById('ambient-container'); if (!cont) return;
-    const pk = placeKey(gameState.currentLocation); const present = dollsAt(gameState.currentLocation);
-    if (!loc.common || !pk || present.length < 2) { cont.innerHTML = ''; gameState.ambientScene = null; return; }
-    if (!gameState.ambientScene || gameState.ambientScene.place !== gameState.currentLocation) buildScene(gameState.currentLocation);
-    const sc = gameState.ambientScene; if (!sc) { cont.innerHTML = ''; return; }
-    let h = '<div class="ambient-block"><div class="ambient-title">Ты слышишь, как они говорят друг с другом:</div>';
-    sc.queue.slice(0, sc.shown).forEach(b => { h += beatHtml(b); });
-    if (sc.shown < sc.queue.length) h += '<div class="ambient-line"><a onclick="listenMore()">► слушать дальше</a></div>';
-    else h += '<div class="ambient-line" style="color:#999;">Нить завершилась.</div><div class="ambient-line"><a onclick="newThread()">► посидеть ещё (новая нить)</a></div>';
-    h += '<div class="ambient-line"><a onclick="startDialogue(\'' + present[0] + '\')">Подойти и поздороваться</a></div></div>';
-    cont.innerHTML = h;
-}
-function listenMore() { const sc = gameState.ambientScene; if (!sc) return; sc.shown++; advanceTime(0, 5); renderLocation(); saveGame(); }
-function newThread() { gameState.ambientScene = null; renderLocation(); saveGame(); }
 
 // ===== НОВЫЕ ДЕЙСТВИЯ ДЛЯ КОСТРА И ДИВАНА (Симуляция) =====
 function actionSitFire() {
@@ -127,9 +91,9 @@ function advanceTime(h, m) { gameState.timeMinutes += m; gameState.timeHours += 
 function travelTo(id) { if (!getLocation(id)) return; const far = id.startsWith('sector_') || gameState.currentLocation.startsWith('sector_'); gameState.currentLocation = id; advanceTime(0, far ? 30 : 10); const loc = getLocation(id); addJournal('[' + formatTime() + '] Переход: ' + loc.location + ', ' + loc.sublocation); maybeInitiative(); renderLocation(); saveGame(); window.scrollTo(0, 0); }
 function removeFromSquad(id) { gameState.squad[id].active = false; ensureMemory(id).wasBenched = true; addJournal('[' + formatTime() + '] ' + getDoll(id).name + ' переведена в резерв.'); openDollProfile(id); saveGame(); }
 function confirmUpgrade(id) { const d = gameState.squad[id]; const need = expToNextLevel(d.level); if (d.exp < need || d.level >= 20) return; d.exp -= need; d.level++; d.hp = getDollStats(id).hp; ensureMemory(id).justLeveled = true; addJournal('[' + formatTime() + '] ' + getDoll(id).name + ' повышена до уровня ' + d.level + '!'); if (d.level % 5 === 0) addJournal('[' + formatTime() + '] Способность ' + getDoll(id).name + ' улучшена до ур. ' + getDollAbility(id).skillLevel + '!'); openDollUpgrade(id); saveGame(); }
-function battleFlee() { if (!gameState.battle) return; if (Math.random() < 0.5) { addBattleLog('[' + formatTime() + '] Побег удался!'); getBattleDolls().forEach(id => { ensureMemory(id).abandoned = true; }); gameState.battle = null; addJournal('[' + formatTime() + '] Бой прерван.'); switchScreen('main'); renderLocation(); saveGame(); } else { addBattleLog('[' + formatTime() + '] Побег не удался!'); processDollAttacks(); if (gameState.battle) enemyTurn(); } }
+function performFlee() { if (!gameState.battle) return; if (Math.random() < 0.5) { addBattleLog('[' + formatTime() + '] Побег удался!'); getBattleDolls().forEach(id => { ensureMemory(id).abandoned = true; }); gameState.battle = null; addJournal('[' + formatTime() + '] Бой прерван.'); switchScreen('main'); renderLocation(); saveGame(); } else { addBattleLog('[' + formatTime() + '] Побег не удался!'); processDollAttacks(); if (gameState.battle) enemyTurn(); } }
 function buildSquadItem(id, isReserve) { const d = getDoll(id); const s = gameState.squad[id]; const need = expToNextLevel(s.level); const expText = need === Infinity ? 'МАКС' : s.exp + '/' + need + ' exp'; return '<div class="squad-list-item ' + (isReserve ? 'reserved' : '') + '"><div class="doll-name" onclick="openDollProfile(\'' + id + '\')">' + d.name + ' (Ур. ' + s.level + ') | ' + expText + (isReserve ? ' — резерв' : '') + (isAsleep(id) ? ' — спит' : '') + '</div><div class="doll-stats">HP: ' + s.hp + '/' + getDollStats(id).hp + ' | Вын: ' + s.stamina + '/' + d.baseStamina + ' | Класс: ' + d.class + ' | ' + trustLabel(id) + '</div></div>'; }
-function renderLocation() {
+function drawLocation() {
     const loc = getLocation(gameState.currentLocation); if (!loc) return; updateSleep(); renderStatusBar();
     document.getElementById('sector-name').textContent = loc.sector;
     document.getElementById('location-name').textContent = loc.location;
@@ -137,10 +101,12 @@ function renderLocation() {
     const tr = document.getElementById('time-range'); if (tr) tr.textContent = getTimeRange().label;
     document.getElementById('danger-level').textContent = loc.danger;
     const present = dollsAt(gameState.currentLocation); const npcList = loc.npcs.filter(n => !getAllDolls().some(id => getDoll(id).name === n));
-    const sleepers = gameState.currentLocation === 'base_barracks' ? getAllDolls().filter(isAsleep) : [];
-    document.getElementById('npc-count').textContent = npcList.length + present.length + sleepers.length;
+    const broken = gameState.currentLocation === 'base_medbay' ? getAllDolls().filter(id => gameState.squad[id].hp <= 0) : [];
+    const sleepers = gameState.currentLocation === 'base_barracks' ? getAllDolls().filter(id => isAsleep(id) && gameState.squad[id].hp > 0) : [];
+    document.getElementById('npc-count').textContent = npcList.length + present.length + sleepers.length + broken.length;
     let npcHtml = npcList.length ? npcList.map(n => '— ' + n).join('<br>') : '';
     if (present.length) { if (npcHtml) npcHtml += '<br>'; npcHtml += present.map(id => '— <a class="presence-doll" onclick="startDialogue(\'' + id + '\')">' + getDoll(id).name + '</a>').join('<br>'); }
+    if (broken.length) npcHtml += (npcHtml ? '<br>' : '') + broken.map(id => '— ' + getDoll(id).name + ' (в ремонте)').join('<br>');
     if (sleepers.length) npcHtml += (npcHtml ? '<br>' : '') + sleepers.map(id => '— ' + getDoll(id).name + ' (спит)').join('<br>');
     document.getElementById('npc-list').innerHTML = npcHtml || 'Никого.';
     document.getElementById('npc-block').classList.remove('active');
@@ -155,18 +121,22 @@ function renderLocation() {
     document.getElementById('actions-block').innerHTML = html;
 }
 function switchScreen(name) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); document.getElementById('screen-' + name).classList.add('active'); document.getElementById('global-status-bar').style.display = (name === 'battle') ? 'none' : 'block'; if (name === 'inventory') renderInventory(); if (name === 'profile') renderProfile(); if (name === 'squad') renderSquad(); if (name === 'pda') renderPDA(); if (name === 'main') { renderStatusBar(); renderLocation(); } window.scrollTo(0, 0); }
-function handleAction(name, type) { if (type === 'sleep') actionSleep(); else if (type === 'talk_M4A1') actionTalk('M4A1'); else if (type === 'talk_UMP45') actionTalk('UMP45'); else if (type === 'search_area') actionSearchArea(); else if (type === 'search_post') actionSearchPost(); else if (type === 'clear_post') actionClearPost(); else if (type === 'sit_fire') actionSitFire(); else if (type === 'sit_lounge') actionSitLounge(); else if (type === 'medbay_heal_self') actionMedbayHealSelf(); else if (type === 'medbay_repair_dolls') actionMedbayRepairDolls(); else if (type === 'stub') addJournal('[' + formatTime() + '] ' + name + ' — (заглушка)'); }
-function endBattleVictory() {
+function baseAction(name, type) { if (type === 'sleep') actionSleep(); else if (type === 'talk_M4A1') actionTalk('M4A1'); else if (type === 'talk_UMP45') actionTalk('UMP45'); else if (type === 'search_area') actionSearchArea(); else if (type === 'search_post') actionSearchPost(); else if (type === 'clear_post') actionClearPost(); else if (type === 'sit_fire') actionSitFire(); else if (type === 'sit_lounge') actionSitLounge(); else if (type === 'medbay_heal_self') actionMedbayHealSelf(); else if (type === 'medbay_repair_dolls') actionMedbayRepairDolls(); else if (type === 'stub') addJournal('[' + formatTime() + '] ' + name + ' — (заглушка)'); }
+function giveVictoryRewards() {
     if (!gameState.battle) return;
-    const eData = getEnemy(gameState.battle.enemyId); const loot = generateLoot(eData);
-    addBattleLog('[' + formatTime() + '] Победа! ' + eData.name + ' уничтожен.');
+    const eData = getEnemy(gameState.battle.enemyId); const loot = { exp: 0, credits: 0, ammo: 0, items: [] };
+    gameState.battle.enemies.filter(e => !e.exploded).forEach(e => { const l = generateLoot(getEnemy(e.id)); loot.exp += l.exp; loot.credits += l.credits; loot.ammo += l.ammo; loot.items.push(...l.items); });
+    addBattleLog('[' + formatTime() + '] Победа! Отряд противника разбит.');
     let lParts = [];
     if (loot.exp > 0) { gameState.exp += loot.exp; getBattleDolls().forEach(id => { gameState.squad[id].exp += loot.exp; const m = ensureMemory(id); m.jointSorties++; m.wasWounded = gameState.squad[id].hp < getDollStats(id).hp * 0.5; m.abandoned = false; }); lParts.push(loot.exp + ' опыта'); }
     if (loot.credits > 0) { gameState.credits += loot.credits; lParts.push(loot.credits + ' кредитов'); }
     if (loot.ammo > 0) { const w = getEquippedWeapon(); if (w) { const aId = w.caliber === '9x18' ? 'ammo_9x18' : 'ammo_545'; const i = gameState.inventory.findIndex(x => x.itemId === aId); if (i !== -1) gameState.inventory[i].qty += loot.ammo; else gameState.inventory.push({ itemId: aId, qty: loot.ammo }); } lParts.push(loot.ammo + ' патронов'); }
     loot.items.forEach(iId => { const d = getItem(iId); if (!d) return; if (d.type === 'consumable') { const ex = gameState.inventory.find(x => x.itemId === iId); if (ex) ex.qty++; else gameState.inventory.push({ itemId: iId, qty: 1 }); } else if (d.type === 'magazine') gameState.inventory.push({ itemId: iId, ammo: d.capacity }); else gameState.inventory.push({ itemId: iId, qty: 1 }); lParts.push(d.name); });
+    gameState.stats = gameState.stats || { battles: 1, wins: 0 }; gameState.stats.wins++;
+    const team = gameState.battle.team || [];
+    if (team.length && team.every(id => gameState.squad[id].hp > 0)) { const bonus = Math.ceil(loot.credits * 0.2); gameState.credits += bonus; if (bonus) lParts.push('+' + bonus + ' за чистую победу'); }
     const lText = 'Получено: ' + lParts.join(', ');
-    addBattleLog(lText); gameState.battle = null; addJournal('[' + formatTime() + '] Победа! ' + eData.name + ' уничтожен. ' + lText);
+    addBattleLog(lText); gameState.battle = null; addJournal('[' + formatTime() + '] Победа! Отряд противника разбит. ' + lText);
     gameState.battle = null; setTimeout(() => { switchScreen('main'); renderLocation(); saveGame(); }, 2000);
 }
 function openDollProfile(id) {
@@ -178,7 +148,7 @@ function openDollProfile(id) {
     h += '<div class="doll-ability"><b>Способность:</b> ' + ab.name + ' (Ур. ' + ab.skillLevel + ')<br><i>' + ab.desc + '</i><br><span style="font-size:12px;color:#666;">Стоимость: ' + ab.cost + ' вын | КД: ' + ab.cd + ' хода | Длит: ' + ab.duration + ' хода</span></div>';
     h += '<div class="doll-desc">' + dData.description + '</div>';
     h += '<div class="doll-gear-summary">Снаряжение: ' + (gear.armor ? getItem(gear.armor).name : '—') + ' | ' + (gear.utility ? getItem(gear.utility).name : '—') + '</div>';
-    h += '<div class="doll-actions"><div class="section-title">Действия:</div>' + (isAsleep(id) ? 'Спит в казармах.<br><a onclick="wakeFromProfile(\'' + id + '\')">► Разбудить</a><br>' : '<a onclick="startDialogue(\'' + id + '\')">► Поговорить</a><br><a onclick="sendToSleep(\'' + id + '\')">► Отправить спать (4 ч)</a><br>') + '<a onclick="openDollGear(\'' + id + '\')">► Снаряжение</a><br><a onclick="openDollUpgrade(\'' + id + '\')">► Улучшить</a><br>';
+    h += '<div class="doll-actions"><div class="section-title">Действия:</div>' + (gameState.squad[id].hp <= 0 ? 'В ремонтном отсеке медблока.<br>' : isAsleep(id) ? 'Спит в казармах.<br><a onclick="wakeFromProfile(\'' + id + '\')">► Разбудить</a><br>' : '<a onclick="startDialogue(\'' + id + '\')">► Поговорить</a><br><a onclick="sendToSleep(\'' + id + '\')">► Отправить спать (4 ч)</a><br>') + '<a onclick="openDollGear(\'' + id + '\')">► Снаряжение</a><br><a onclick="openDollUpgrade(\'' + id + '\')">► Улучшить</a><br>';
     h += dState.active ? '<a onclick="removeFromSquad(\'' + id + '\')">► Убрать из отряда</a>' : '<a onclick="addToSquad(\'' + id + '\')">► Вернуть в отряд</a>';
     h += '</div></div></div></div>';
     document.getElementById('doll-profile-content').innerHTML = h; switchScreen('doll-profile');

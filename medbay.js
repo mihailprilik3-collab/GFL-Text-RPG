@@ -98,6 +98,12 @@ function useRepairKit(itemId, dollId) {
 }
 
 function actionMedbayRepairDolls() {
+    const broken = getAllDolls().filter(id => gameState.squad[id].hp <= 0);
+    if (broken.length) {
+        broken.forEach(id => { gameState.squad[id].hp = Math.ceil(getDollStats(id).hp / 2); gameState.squad[id].sleepUntil = null; });
+        advanceTime(2, 0); addJournal('[' + formatTime() + '] Выбывшие куклы снова в строю (2 часа, бесплатно).');
+        renderLocation(); saveGame(); return;
+    }
     const currentTime = gameMinutes();
     const lastUse = gameState.medbayLastUse || 0;
     const timeSinceLastUse = currentTime - lastUse;
@@ -179,13 +185,12 @@ function checkWoundedDolls() {
     return null;
 }
 
-const originalStartRandomBattle = startRandomBattle;
-startRandomBattle = function(tier) {
+function startRandomBattle(tier) {
     const warning = checkWoundedDolls();
     if (warning) {
         addJournal('[' + formatTime() + '] ' + warning);
     }
-    originalStartRandomBattle(tier);
-};
+    rollRandomBattle(tier);
+}
 
 if (!gameState.medbayLastUse) gameState.medbayLastUse = 0;

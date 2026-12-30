@@ -141,6 +141,15 @@ const IDLE = {
 };
 // Обмены: who[0] начинает. choice - обращение к командиру
 const EXCHANGES = [
+    { id: 'carry', need: ['ump9', 'ak12'], beats: [say('ump9', '"Если командир опять свалится, чур я беру за ноги."'), say('ak12', '"Ты в прошлый раз уронила ящик. С ногами будет так же."'), say('ump9', '"Ящик сам прыгнул!"')] },
+    { id: 'coffee', need: ['m4a1', 'ump9'], beats: [say('m4a1', '"Калина просила вернуть кружку."'), act('UMP9 очень медленно прячет кружку за спину.'), say('ump9', '"Какую кружку?"'), say('m4a1', '"Эту."')] },
+    { id: 'watch', need: ['m4a1', 'ak12'], beats: [say('m4a1', '"Я подежурю. Отдыхай."'), say('ak12', '"Ты дежурила прошлой ночью."'), say('m4a1', '"Ты считала?"'), say('ak12', '"Кто-то должен."')] },
+    { id: 'ask_rest', need: ['m4a1'], beats: [say('m4a1', '"Командир, вы когда в последний раз нормально спали?"')],
+      choice: { who: 'm4a1', opts: [['Сегодня', '"Хорошо. Я проверю."', 1, 1], ['Не помню', '"Тогда идите. Мы справимся до утра."', 2, 0]] } },
+    { id: 'ask_hunt', need: ['ump9'], beats: [say('ump9', '"Командир, на кого пойдём в следующий раз? Только не говорите, что на склад."')],
+      choice: { who: 'ump9', opts: [['На крупную дичь', '"Вот это разговор!"', 1, 2], ['Сначала отдых', '"Ла-адно. Но печенье с вас."', 1, 0]] } },
+    { id: 'ask_trust', need: ['ak12'], beats: [say('ak12', '"Вопрос, командир. Вы доверяете данным или людям?"')],
+      choice: { who: 'ak12', opts: [['Людям', '"Рискованно. Но объясняет, почему мы ещё здесь."', 2, 1], ['Данным', '"Разумно. Скучно, но разумно."', 1, 0]] } },
     { id: 'count', need: ['m4a1', 'ump9'], beats: [say('ump9', '"М4, ты опять считаешь."'), say('m4a1', '"Не считаю. Проверяю."'), say('ump9', '"Губами шевелишь. На тридцати сбилась, да?"'), say('m4a1', '"...На двадцати восьми."')] },
     { id: 'eyes', need: ['ump9', 'ak12'], beats: [say('ump9', '"Спорим, ты спишь?"'), say('ak12', '"Спорим, у тебя развязан шнурок."'), act('UMP9 смотрит вниз. Шнурок в порядке.'), say('ak12', '"Я выиграла. Ты отвела взгляд."')] },
     { id: 'order', need: ['m4a1', 'ak12'], beats: [say('ak12', '"Ты отдаёшь приказы так, будто извиняешься."'), say('m4a1', '"А ты выполняешь их так, будто делаешь одолжение."'), say('ak12', '"Значит, сработаемся."')] },
@@ -156,12 +165,14 @@ const EVENT_LINES = {
     hurt: { m4a1: '"Тот выстрел {enemy}... Я должна была уйти в укрытие раньше."', ak12: '"{enemy} меня задел. Ошибка расчёта. Не повторится."', ump9: '"Видели, как {enemy} меня приложил? До сих пор звенит!"' },
     down: { m4a1: '"Я отключилась в бою. Кто держал строй без меня?"', ak12: '"Я выбыла. Не нужно делать такое лицо."', ump9: '"Когда всё погасло... я испугалась, что не включусь."' },
     flee: { m4a1: '"Мы отступили от {enemy}. Это было верно. Наверное."', ak12: '"Отход от {enemy} прошёл грязно. Разберём."', ump9: '"Как мы драпали от {enemy}! Зато все здесь!"' },
+    rescue: { m4a1: '"Командир, когда вы упали... я не сразу смогла отдать приказ."', ak12: '"Вы тяжелее, чем выглядите. Больше так не делайте."', ump9: '"Тащила вас до самого медблока! С вас печенье!"' },
     bigwin: { m4a1: '"{enemy} уничтожен. Все вернулись. Это главное."', ak12: '"{enemy}. Приемлемая работа. Всех."', ump9: '"Мы завалили {enemy}! Это надо отметить!"' }
 };
 const ANSWER = {
     hurt: { m4a1: '"Дай посмотрю повязку."', ak12: '"Жива. Остальное чинится."', ump9: '"Больно? Держи чай, помогает. Наверное."' },
     down: { m4a1: '"Я вас вытащу. Каждый раз."', ak12: '"Твой сектор я закрыла. Не благодари."', ump9: '"Эй, я была рядом. И буду."' },
     flee: { m4a1: '"Живые могут вернуться и закончить."', ak12: '"Бегство — тоже манёвр. Если запланировано."', ump9: '"Главное — ты бежала не последней!"' },
+    rescue: { m4a1: '"Мы все испугались."', ak12: '"В следующий раз прикрытие будет плотнее."', ump9: '"Главное, что дышит!"' },
     bigwin: { m4a1: '"Хорошо сработали. Все."', ak12: '"Не расслабляйтесь."', ump9: '"Печенье за мой счёт! То есть за кладовщика!"' }
 };
 
@@ -290,38 +301,33 @@ function endCampfireSimulation() {
 }
 
 // Подсказка на локации вместо старой ambient-сцены
-renderAmbient = function (loc) {
+function renderAmbient(loc) {
     const cont = document.getElementById('ambient-container'); if (!cont) return;
     const here = loc.common ? dollsAt(gameState.currentLocation) : [];
     cont.innerHTML = here.length ? '<div class="ambient-block">Слышны голоса: ' + here.map(fName).join(', ') + '.<br><a onclick="startCampfireSimulation(\'' + gameState.currentLocation + '\')">► Подсесть</a></div>' : '';
 };
 
 // Запоминаем события боя
-const baseEnemyTurn = enemyTurn;
-enemyTurn = function (defending) {
+function enemyTurn(defending) {
     if (!gameState.battle) return;
     const enemy = getEnemy(gameState.battle.enemyId).name, before = {};
     getAllDolls().forEach(id => before[id] = gameState.squad[id].hp);
-    baseEnemyTurn(defending);
+    enemyAttack(defending);
     getAllDolls().forEach(id => {
         const hp = gameState.squad[id].hp; if (hp >= before[id]) return;
         if (hp <= 0) { remember('down', id, enemy); changeMood(id, -2); }
         else if (hp < getDollStats(id).hp * 0.5) remember('hurt', id, enemy);
     });
 };
-const baseVictory = endBattleVictory;
-endBattleVictory = function () {
-    if (!gameState.battle) return;
+function rememberVictory() {
     const e = getEnemy(gameState.battle.enemyId), team = getBattleDolls();
     team.forEach(id => changeMood(id, 1));
     if (e.tier >= 2 && team.length) remember('bigwin', pickOne(team), e.name);
-    baseVictory();
-};
-const baseFlee = battleFlee;
-battleFlee = function () {
+}
+function battleFlee() {
     if (!gameState.battle) return;
     const enemy = getEnemy(gameState.battle.enemyId).name, team = getBattleDolls();
-    baseFlee();
+    performFlee();
     if (!gameState.battle && team.length) { remember('flee', pickOne(team), enemy); team.forEach(id => changeMood(id, -1)); saveGame(); }
 };
 
